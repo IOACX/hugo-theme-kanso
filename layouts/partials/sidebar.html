@@ -1,0 +1,298 @@
+{{- /* =========================================================================
+     Kanso Sidebar — ordered, configurable widgets
+     Usage: partial "sidebar.html" (dict "page" . "context" "home"|"article" "hasTOC" bool)
+     Widgets: toc · quote · categories · tags · ad
+     Categories / tags show the top N (sidebar.categoryLimit / sidebar.tagLimit, default 6);
+     the rest collapse behind a "show all" toggle.
+     ========================================================================= */ -}}
+{{- $page := . -}}
+{{- $context := "home" -}}
+{{- $hasTOC := false -}}
+{{- if reflect.IsMap . -}}
+  {{- $page = .page -}}
+  {{- $context = .context | default "home" -}}
+  {{- $hasTOC = .hasTOC | default false -}}
+{{- end -}}
+{{- $cfg := partialCached "kanso/config.html" . site.Language.Lang -}}
+{{- $widgets := $cfg.homeWidgets -}}
+{{- if eq $context "article" -}}{{- $widgets = $cfg.articleWidgets -}}{{- end -}}
+{{- $isCJK := $cfg.isCJK -}}
+
+{{- /* Current page terms stay visible & highlighted even when beyond the top N */ -}}
+{{- $currentLinks := slice -}}
+{{- with $page -}}
+  {{- if .IsPage -}}
+    {{- range .GetTerms "categories" -}}{{- $currentLinks = $currentLinks | append .RelPermalink -}}{{- end -}}
+    {{- range .GetTerms "tags" -}}{{- $currentLinks = $currentLinks | append .RelPermalink -}}{{- end -}}
+  {{- else if eq .Kind "term" -}}
+    {{- $currentLinks = $currentLinks | append .RelPermalink -}}
+  {{- end -}}
+{{- end -}}
+
+<!-- Optional Sidebar Begin Injector -->
+{{- if and (in $widgets "ad") (reflect.IsMap site.Params.injector) site.Params.injector.sidebar_begin }}
+  {{ site.Params.injector.sidebar_begin | safeHTML }}
+{{- end }}
+
+{{- range $widget := $widgets }}
+{{- $widget = lower (printf "%v" $widget) -}}
+
+{{- /* ---------- TOC (article pages only, sticky on desktop) ---------- */ -}}
+{{- if and (eq $widget "toc") $hasTOC $page }}
+  <section class="kanso-widget kanso-toc-widget" aria-label="{{ partial "kanso/t.html" (dict "key" "toc_aria" "default" "Table of Contents") }}" data-i18n-aria="toc_aria">
+    <div class="kanso-widget-header">
+      <div class="kanso-widget-title-group">
+        <span class="kanso-widget-bar" aria-hidden="true"></span>
+        <h3 class="kanso-widget-title t-sm" data-i18n="toc_title">{{ partial "kanso/t.html" (dict "key" "toc_title" "default" "Table of Contents") }}</h3>
+      </div>
+      <span class="kanso-widget-eyebrow t-micro font-mono tabular-nums-strict" data-toc-progress>0%</span>
+    </div>
+    <div class="kanso-toc-nav" data-toc-target data-toc-start="{{ $cfg.tocStart }}" data-toc-end="{{ $cfg.tocEnd }}">
+      {{ $page.TableOfContents | replaceRE `\s*\{[^{}]*\.wp-block-heading[^{}]*\}` "" | safeHTML }}
+    </div>
+  </section>
+{{- end }}
+
+{{- /* ---------- Daily Quote / Hitokoto ---------- */ -}}
+{{- if eq $widget "quote" }}
+  {{- $hitokotoCfgAPI := "" -}}
+  {{- $sidebarParams := site.Params.sidebar -}}
+  {{- if and (reflect.IsMap $sidebarParams) (isset $sidebarParams "hitokotoapi") -}}
+    {{- $hitokotoCfgAPI = $sidebarParams.hitokotoAPI | default "" -}}
+  {{- else if isset site.Params "hitokotoapi" -}}
+    {{- $hitokotoCfgAPI = site.Params.hitokotoAPI | default "" -}}
+  {{- else -}}
+    {{- $hitokotoCfgAPI = "https://v1.hitokoto.cn/" -}}
+  {{- end -}}
+  {{- $hitokotoAPI := cond $isCJK $hitokotoCfgAPI "" -}}
+  {{- $quotes := slice -}}
+  {{- if $isCJK -}}
+    {{- with hugo.Data.quotes -}}{{- if reflect.IsSlice . -}}{{- $quotes = . -}}{{- end -}}{{- end -}}
+  {{- else -}}
+    {{- with hugo.Data.quotes_en -}}{{- if reflect.IsSlice . -}}{{- $quotes = . -}}{{- end -}}{{- end -}}
+  {{- end -}}
+  {{- $initText := partial "kanso/t.html" (dict "key" "quote_default_text" "default" "Good design is as little design as possible, letting content flow naturally to the reader.") -}}
+  {{- $initFrom := partial "kanso/t.html" (dict "key" "quote_default_from" "default" "Dieter Rams · Ten Principles") -}}
+  {{- if gt (len $quotes) 0 -}}
+    {{- $firstQuote := index $quotes 0 -}}
+    {{- $initText = $firstQuote.text | default $initText -}}
+    {{- $initFrom = $firstQuote.from | default "" -}}
+  {{- end -}}
+  <section class="kanso-widget" data-hitokoto-widget data-hitokoto-api="{{ $hitokotoAPI }}" data-hitokoto-config-api="{{ $hitokotoCfgAPI }}" aria-label="{{ partial "kanso/t.html" (dict "key" "quote_widget_title" "default" "Daily Quote") }}" data-i18n-aria="quote_widget_title">
+    <div class="kanso-widget-header">
+      <div class="kanso-widget-title-group">
+        <span class="kanso-widget-bar" aria-hidden="true"></span>
+        <h3 class="kanso-widget-title t-sm" data-i18n="quote_widget_title">{{ partial "kanso/t.html" (dict "key" "quote_widget_title" "default" "Daily Quote") }}</h3>
+      </div>
+      <button type="button" data-hitokoto-refresh data-i18n-title="quote_widget_refresh" data-i18n-aria="quote_widget_refresh" title="{{ partial "kanso/t.html" (dict "key" "quote_widget_refresh" "default" "Next quote") }}" aria-label="{{ partial "kanso/t.html" (dict "key" "quote_widget_refresh" "default" "Next quote") }}" class="kanso-quote-refresh">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+          <path d="M16 16h5v5"></path>
+        </svg>
+      </button>
+    </div>
+    <blockquote class="kanso-quote-text t-sm" data-hitokoto-text>{{ if $isCJK }}「{{ $initText }}」{{ else }}“{{ $initText }}”{{ end }}</blockquote>
+    <div class="kanso-quote-from t-micro font-mono" data-hitokoto-from>{{ with $initFrom }}— {{ . }}{{ end }}</div>
+    {{- if gt (len $quotes) 0 }}
+      <script type="application/json" data-hitokoto-fallback>{{ $quotes | jsonify | safeJS }}</script>
+    {{- end }}
+  </section>
+{{- end }}
+
+{{- /* ---------- Recommended Posts (Homepage Sidebar: 5 Text-Only Posts, No Images) ---------- */ -}}
+{{- if eq $widget "recommended" }}
+  {{- $mainSections := site.Params.mainSections | default (slice "posts") -}}
+  {{- $dateFormat := site.Params.dateFormat | default "2006-01-02" -}}
+  {{- $allPosts := where site.RegularPages "Section" "in" $mainSections -}}
+  {{- if eq (len $allPosts) 0 -}}{{- $allPosts = site.RegularPages -}}{{- end -}}
+  {{- $limit := $cfg.sidebarRecommendedLimit -}}
+  {{- $picked := slice -}}
+  {{- /* Priority 1: explicitly marked featured / recommended posts */ -}}
+  {{- range $allPosts -}}
+    {{- if and (or (eq .Params.featured true) (eq .Params.recommended true)) (lt (len $picked) $limit) -}}
+      {{- $picked = $picked | append . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- /* Priority 2: posts with positive weight or longer substantive articles */ -}}
+  {{- if lt (len $picked) $limit -}}
+    {{- range ($allPosts.ByWeight) -}}
+      {{- if and (gt .Weight 0) (not (in $picked .)) (lt (len $picked) $limit) -}}
+        {{- $picked = $picked | append . -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- /* Priority 3: backfill with substantive/recent posts so 5 items always appear */ -}}
+  {{- if lt (len $picked) $limit -}}
+    {{- range $allPosts -}}
+      {{- if and (not (in $picked .)) (lt (len $picked) $limit) -}}
+        {{- $picked = $picked | append . -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if gt (len $picked) 0 }}
+  <section class="kanso-widget kanso-post-list-widget" aria-label="{{ partial "kanso/t.html" (dict "key" "recommended_widget_title" "default" "Recommended Reading") }}" data-i18n-aria="recommended_widget_title">
+    <div class="kanso-widget-header">
+      <div class="kanso-widget-title-group">
+        <span class="kanso-widget-bar" aria-hidden="true"></span>
+        <h3 class="kanso-widget-title t-sm" data-i18n="recommended_widget_title">{{ partial "kanso/t.html" (dict "key" "recommended_widget_title" "default" "Recommended Reading") }}</h3>
+      </div>
+      <span class="kanso-widget-eyebrow t-micro font-mono">PICKS</span>
+    </div>
+    <ol class="kanso-side-post-list">
+      {{- range $idx, $item := $picked }}
+        {{- $cats := $item.GetTerms "categories" -}}
+        <li>
+          <a href="{{ $item.RelPermalink }}" class="kanso-side-post-link">
+            <span class="kanso-side-post-idx t-micro font-mono tabular-nums-strict">{{ printf "%02d" (add $idx 1) }}</span>
+            <span class="kanso-side-post-body">
+              <span class="kanso-side-post-title t-sm">{{ $item.Title }}</span>
+              <span class="kanso-side-post-meta t-micro tabular-nums-strict">
+                <time datetime="{{ $item.Date.Format "2006-01-02" }}">{{ $item.Date.Format $dateFormat }}</time>
+                {{- if gt (len $cats) 0 }} · {{ (index $cats 0).LinkTitle }}{{- end }}
+              </span>
+            </span>
+          </a>
+        </li>
+      {{- end }}
+    </ol>
+  </section>
+  {{- end }}
+{{- end }}
+
+{{- /* ---------- Latest Posts (Article Sidebar: 5 Newest Text-Only Posts, No Images) ---------- */ -}}
+{{- if eq $widget "recent" }}
+  {{- $mainSections := site.Params.mainSections | default (slice "posts") -}}
+  {{- $dateFormat := site.Params.dateFormat | default "2006-01-02" -}}
+  {{- $allPosts := where site.RegularPages "Section" "in" $mainSections -}}
+  {{- if eq (len $allPosts) 0 -}}{{- $allPosts = site.RegularPages -}}{{- end -}}
+  {{- $limit := $cfg.sidebarRecentLimit -}}
+  {{- $currentURL := "" -}}
+  {{- with $page -}}{{- $currentURL = .RelPermalink -}}{{- end -}}
+  {{- $latest := slice -}}
+  {{- range $allPosts -}}
+    {{- if and (ne .RelPermalink $currentURL) (lt (len $latest) $limit) -}}
+      {{- $latest = $latest | append . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if gt (len $latest) 0 }}
+  <section class="kanso-widget kanso-post-list-widget" aria-label="{{ partial "kanso/t.html" (dict "key" "recent_widget_title" "default" "Latest Posts") }}" data-i18n-aria="recent_widget_title">
+    <div class="kanso-widget-header">
+      <div class="kanso-widget-title-group">
+        <span class="kanso-widget-bar" aria-hidden="true"></span>
+        <h3 class="kanso-widget-title t-sm" data-i18n="recent_widget_title">{{ partial "kanso/t.html" (dict "key" "recent_widget_title" "default" "Latest Posts") }}</h3>
+      </div>
+      <span class="kanso-widget-eyebrow t-micro font-mono">LATEST</span>
+    </div>
+    <ol class="kanso-side-post-list">
+      {{- range $idx, $item := $latest }}
+        {{- $cats := $item.GetTerms "categories" -}}
+        <li>
+          <a href="{{ $item.RelPermalink }}" class="kanso-side-post-link">
+            <span class="kanso-side-post-idx t-micro font-mono tabular-nums-strict">{{ printf "%02d" (add $idx 1) }}</span>
+            <span class="kanso-side-post-body">
+              <span class="kanso-side-post-title t-sm">{{ $item.Title }}</span>
+              <span class="kanso-side-post-meta t-micro tabular-nums-strict">
+                <time datetime="{{ $item.Date.Format "2006-01-02" }}">{{ $item.Date.Format $dateFormat }}</time>
+                {{- if gt (len $cats) 0 }} · {{ (index $cats 0).LinkTitle }}{{- end }}
+              </span>
+            </span>
+          </a>
+        </li>
+      {{- end }}
+    </ol>
+  </section>
+  {{- end }}
+{{- end }}
+
+{{- /* ---------- Categories (top N visible, rest collapsed) ---------- */ -}}
+{{- if eq $widget "categories" }}
+{{- with site.Taxonomies.categories }}
+  {{- $cats := .ByCount -}}
+  {{- $limit := $cfg.sidebarCategoryLimit -}}
+  <section class="kanso-widget kanso-collapsible" data-collapsible aria-label="{{ partial "kanso/t.html" (dict "key" "categories_widget_title" "default" "Categories") }}" data-i18n-aria="categories_widget_title">
+    <div class="kanso-widget-header">
+      <h3 class="kanso-widget-title t-sm" data-i18n="categories_widget_title">{{ partial "kanso/t.html" (dict "key" "categories_widget_title" "default" "Categories") }}</h3>
+      <span class="kanso-widget-eyebrow t-micro font-mono tabular-nums-strict">{{ len $cats }}</span>
+    </div>
+    <ul class="kanso-cat-list">
+      {{- range $idx, $cat := $cats }}
+        {{- $isCurrent := in $currentLinks $cat.Page.RelPermalink -}}
+        <li class="{{ if and (ge $idx $limit) (not $isCurrent) }}is-extra{{ end }}">
+          <a href="{{ $cat.Page.RelPermalink }}" class="kanso-cat-link{{ if $isCurrent }} is-current{{ end }}"{{ if $isCurrent }} aria-current="true"{{ end }}>
+            <span class="kanso-cat-name t-sm">{{ $cat.Page.Title }}</span>
+            <span class="kanso-cat-count t-micro font-mono tabular-nums-strict">{{ $cat.Count }}</span>
+          </a>
+        </li>
+      {{- end }}
+    </ul>
+    {{- if gt (len $cats) $limit }}
+      {{- $extra := sub (len $cats) $limit -}}
+      <button type="button" class="kanso-widget-more t-caption" data-collapse-toggle data-extra-count="{{ $extra }}" aria-expanded="false">
+        <span data-collapse-label>{{ partial "kanso/t.html" (dict "key" "widget_show_more" "args" (dict "Count" $extra) "default" (printf "Show all (+%d)" $extra)) }}</span>
+        <span class="kanso-widget-more-arrow" aria-hidden="true">▾</span>
+      </button>
+    {{- end }}
+  </section>
+{{- end }}
+{{- end }}
+
+{{- /* ---------- Tag Cloud (top N visible, rest collapsed) ---------- */ -}}
+{{- if eq $widget "tags" }}
+{{- with site.Taxonomies.tags }}
+  {{- $tags := .ByCount -}}
+  {{- $limit := $cfg.sidebarTagLimit -}}
+  <section class="kanso-widget kanso-collapsible" data-collapsible aria-label="{{ partial "kanso/t.html" (dict "key" "tags_widget_title" "default" "Tags") }}" data-i18n-aria="tags_widget_title">
+    <div class="kanso-widget-header">
+      <h3 class="kanso-widget-title t-sm" data-i18n="tags_widget_title">{{ partial "kanso/t.html" (dict "key" "tags_widget_title" "default" "Tags") }}</h3>
+      <span class="kanso-widget-eyebrow t-micro font-mono tabular-nums-strict">{{ len $tags }}</span>
+    </div>
+    <div class="kanso-tag-cloud">
+      {{- range $idx, $tag := $tags }}
+        {{- $tier := "tier-low" -}}
+        {{- if ge $tag.Count 3 -}}{{- $tier = "tier-high" -}}{{- else if eq $tag.Count 2 -}}{{- $tier = "tier-mid" -}}{{- end -}}
+        {{- $isCurrent := in $currentLinks $tag.Page.RelPermalink -}}
+        <a href="{{ $tag.Page.RelPermalink }}" class="kanso-cloud-tag {{ $tier }}{{ if $isCurrent }} is-current{{ end }}{{ if and (ge $idx $limit) (not $isCurrent) }} is-extra{{ end }}"{{ if $isCurrent }} aria-current="true"{{ end }}>
+          <span>#{{ $tag.Page.Title }}</span>
+          <sup class="t-micro font-mono tabular-nums-strict">{{ $tag.Count }}</sup>
+        </a>
+      {{- end }}
+    </div>
+    {{- if gt (len $tags) $limit }}
+      {{- $extra := sub (len $tags) $limit -}}
+      <button type="button" class="kanso-widget-more t-caption" data-collapse-toggle data-extra-count="{{ $extra }}" aria-expanded="false">
+        <span data-collapse-label>{{ partial "kanso/t.html" (dict "key" "widget_show_more" "args" (dict "Count" $extra) "default" (printf "Show all (+%d)" $extra)) }}</span>
+        <span class="kanso-widget-more-arrow" aria-hidden="true">▾</span>
+      </button>
+    {{- end }}
+  </section>
+{{- end }}
+{{- end }}
+
+{{- /* ---------- Google AdSense Sidebar Slot (Zero-CLS) ---------- */ -}}
+{{- if eq $widget "ad" }}
+  {{- if and $cfg.adsenseEnable $cfg.adsenseSidebar $cfg.adsenseClient $cfg.adsenseSidebarSlot }}
+  <section class="kanso-ad-widget" aria-label="{{ partial "kanso/t.html" (dict "key" "ad_aria" "default" "Advertisement") }}" data-i18n-aria="ad_aria">
+    <div class="kanso-ad-sidebar-box">
+      <ins class="adsbygoogle"
+           style="display:block"
+           data-ad-client="{{ $cfg.adsenseClient }}"
+           data-ad-slot="{{ $cfg.adsenseSidebarSlot }}"
+           data-ad-format="auto"
+           data-full-width-responsive="true"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+  </section>
+  {{- end }}
+  {{- if and (reflect.IsMap site.Params.injector) site.Params.injector.sidebar_end }}
+    {{- $sbEndLower := lower (printf "%v" site.Params.injector.sidebar_end) -}}
+    {{- $isSbAd := or (strings.Contains $sbEndLower "adsbygoogle") (strings.Contains $sbEndLower "data-ad-slot") -}}
+  <section class="{{ if $isSbAd }}kanso-ad-widget{{ else }}kanso-widget{{ end }}" aria-label="{{ if $isSbAd }}{{ partial "kanso/t.html" (dict "key" "ad_aria" "default" "Advertisement") }}{{ else }}{{ partial "kanso/t.html" (dict "key" "sidebar_ext_aria" "default" "Sidebar extension") }}{{ end }}" data-i18n-aria="{{ if $isSbAd }}ad_aria{{ else }}sidebar_ext_aria{{ end }}">
+    {{- if $isSbAd }}<div class="kanso-ad-sidebar-box">{{ end }}
+      {{ site.Params.injector.sidebar_end | safeHTML }}
+    {{- if $isSbAd }}</div>{{ end }}
+  </section>
+  {{- end }}
+{{- end }}
+{{- end }}

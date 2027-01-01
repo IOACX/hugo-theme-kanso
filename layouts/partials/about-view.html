@@ -1,0 +1,101 @@
+{{- $authorName := site.Title -}}
+{{- $authorInitial := substr site.Title 0 1 -}}
+{{- $authorAvatar := "" -}}
+{{- $authorEmail := "" -}}
+{{- if reflect.IsMap site.Params.author -}}
+  {{- $authorName = site.Params.author.name | default $authorName -}}
+  {{- $authorInitial = site.Params.author.initial | default (substr $authorName 0 1) -}}
+  {{- $authorAvatar = site.Params.author.avatar | default "" -}}
+  {{- $authorEmail = site.Params.author.email | default "" -}}
+{{- else if site.Params.author -}}
+  {{- $authorName = printf "%v" site.Params.author -}}
+  {{- $authorInitial = substr $authorName 0 1 -}}
+{{- end -}}
+{{- $email := .Params.email | default $authorEmail | default site.Params.email | default "" -}}
+{{- $avatar := .Params.avatar | default $authorAvatar -}}
+{{- if not $avatar -}}
+  {{- with site.Params.avatar -}}
+    {{- if eq (printf "%T" .) "string" -}}{{- $avatar = . -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $avatar -}}
+  {{- with site.Params.favicon -}}
+    {{- if eq (printf "%T" .) "string" -}}{{- $avatar = . -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $initial := .Params.initial | default $authorInitial -}}
+{{- $subtitle := .Description | default .Params.subtitle | default "" -}}
+
+<section class="kanso-about-wrap" aria-label="{{ partial "kanso/t.html" (dict "key" "about_aria" "default" "About") }}" data-i18n-aria="about_aria">
+  <div class="kanso-about-card">
+    <!-- Top Header -->
+    <header class="kanso-about-header">
+      <div class="kanso-about-avatar{{ if $avatar }} has-icon{{ end }}">
+        {{- if $avatar }}
+          <img src="{{ $avatar | relURL }}" alt="{{ $authorName }}" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'" />
+          <span style="display:none;">{{ $initial }}</span>
+        {{- else }}
+          <span>{{ $initial }}</span>
+        {{- end }}
+      </div>
+      <div class="kanso-about-head-text">
+        <span class="kanso-about-badge t-micro font-mono">{{ .Params.eyebrow | default "ABOUT ME" }}</span>
+        <h1 class="kanso-article-title t-h1"{{ if not .Title }} data-i18n="about_default_title" data-i18n-vars='{{ dict "Author" $authorName | jsonify }}'{{ end }}>{{ .Title | default (partial "kanso/t.html" (dict "key" "about_default_title" "args" (dict "Author" $authorName) "default" (printf "Hello, I'm %s" $authorName))) }}</h1>
+        {{- with $subtitle }}
+          <p class="kanso-article-lead t-lead">{{ . }}</p>
+        {{- end }}
+      </div>
+    </header>
+
+    <!-- Bio & Philosophy (Markdown Content) -->
+    {{- if .Content }}
+    <div class="kanso-prose kanso-about-prose">
+      {{ .Content }}
+    </div>
+    {{- end }}
+
+    <!-- Tech Stack Chips -->
+    {{- with .Params.techStack }}
+    <div class="kanso-about-section">
+      <h2 class="kanso-about-section-title t-h3" data-i18n="about_tech_stack">{{ partial "kanso/t.html" (dict "key" "about_tech_stack" "default" "Tech Stack & Tools") }}</h2>
+      <div class="kanso-tech-list">
+        {{- range . }}
+          <span class="kanso-tech-chip t-sm">{{ . }}</span>
+        {{- end }}
+      </div>
+    </div>
+    {{- end }}
+
+    <!-- Site Changelog Timeline -->
+    {{- with .Params.changelog }}
+    <div class="kanso-about-section">
+      <h2 class="kanso-about-section-title t-h3" data-i18n="about_changelog">{{ partial "kanso/t.html" (dict "key" "about_changelog" "default" "Site Changelog") }}</h2>
+      <div class="kanso-changelog tabular-nums-strict">
+        {{- range . }}
+          <div class="kanso-changelog-item">
+            <div class="kanso-changelog-date t-caption font-mono">{{ .date }}</div>
+            <div class="kanso-changelog-title t-sm">{{ .title }}</div>
+            {{- with .desc }}
+              <div class="kanso-changelog-desc t-caption">{{ . }}</div>
+            {{- end }}
+          </div>
+        {{- end }}
+      </div>
+    </div>
+    {{- end }}
+
+    <!-- Contact & Quick Actions -->
+    <div class="kanso-about-actions">
+      {{- with $email }}
+        <a
+          href="mailto:{{ . }}"
+          class="kanso-btn kanso-btn-primary kanso-btn-sm t-sm"
+          data-i18n="about_contact_email"
+        >{{ partial "kanso/t.html" (dict "key" "about_contact_email" "default" "Send Email") }}</a>
+      {{- end }}
+      <a href="{{ "/friends/" | relLangURL }}" class="kanso-btn kanso-btn-secondary kanso-btn-sm t-sm" data-i18n="about_view_friends">
+        {{ partial "kanso/t.html" (dict "key" "about_view_friends" "default" "View Friends →") }}
+      </a>
+    </div>
+  </div>
+</section>

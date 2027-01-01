@@ -1,0 +1,45 @@
+{{- $caption := .Get "caption" | default "" -}}
+{{- $src1 := .Get "src1" | default (.Get "src") | default "" -}}
+{{- $alt1 := .Get "alt1" | default (.Get "alt") | default "" -}}
+{{- $cap1 := .Get "caption1" | default $alt1 -}}
+{{- $src2 := .Get "src2" | default "" -}}
+{{- $alt2 := .Get "alt2" | default "" -}}
+{{- $cap2 := .Get "caption2" | default $alt2 -}}
+{{- $cols := cond (ne $src2 "") " cols-2" "" -}}
+
+<figure class="kanso-figure">
+  {{- if $src1 }}
+    <div class="kanso-gallery-grid{{ $cols }}">
+      <div class="kanso-gallery-item" data-lightbox data-lightbox-src="{{ $src1 | relURL }}" data-lightbox-caption="{{ $cap1 }}">
+        <img src="{{ $src1 | relURL }}" alt="{{ $alt1 }}" loading="lazy" />
+      </div>
+      {{- if $src2 }}
+        <div class="kanso-gallery-item" data-lightbox data-lightbox-src="{{ $src2 | relURL }}" data-lightbox-caption="{{ $cap2 }}">
+          <img src="{{ $src2 | relURL }}" alt="{{ $alt2 }}" loading="lazy" />
+        </div>
+      {{- end }}
+    </div>
+  {{- else }}
+    {{- $lines := slice -}}
+    {{- range (split (trim .Inner "\n\r ") "\n") -}}
+      {{- $line := trim . " \r" -}}
+      {{- if $line -}}
+        {{- $lines = $lines | append $line -}}
+      {{- end -}}
+    {{- end -}}
+    <div class="kanso-gallery-grid{{ if ge (len $lines) 2 }} cols-2{{ end }}">
+      {{- range $lines }}
+        {{- $parts := split . "|" -}}
+        {{- $imgSrc := trim (index $parts 0) " " -}}
+        {{- $imgAlt := "" -}}
+        {{- if gt (len $parts) 1 -}}{{- $imgAlt = trim (index $parts 1) " " -}}{{- end -}}
+        <div class="kanso-gallery-item" data-lightbox data-lightbox-src="{{ $imgSrc | relURL }}" data-lightbox-caption="{{ $imgAlt }}">
+          <img src="{{ $imgSrc | relURL }}" alt="{{ $imgAlt }}" loading="lazy" />
+        </div>
+      {{- end }}
+    </div>
+  {{- end }}
+  {{- with $caption }}
+    <figcaption class="kanso-figcaption t-caption">{{ . }}</figcaption>
+  {{- end }}
+</figure>

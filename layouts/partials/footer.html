@@ -1,0 +1,69 @@
+{{- $cfg := partialCached "kanso/config.html" . site.Language.Lang -}}
+{{- $year := now.Format "2006" -}}
+{{- $since := site.Params.since | default "" -}}
+{{- if and (not $since) (reflect.IsMap site.Params.footer) -}}
+  {{- $since = site.Params.footer.since | default "" -}}
+{{- end -}}
+{{- $navItems := partial "nav-items.html" . -}}
+{{- $hasFooterNav := false -}}
+{{- range $navItems -}}{{- if .footer -}}{{- $hasFooterNav = true -}}{{- end -}}{{- end -}}
+{{- $showFooterLang := and $cfg.i18nShowToggle (eq $cfg.i18nTogglePos "footer") -}}
+{{- $showExtToggle := and $cfg.externalLinkEnable $cfg.externalLinkAllowUserToggle -}}
+<footer class="kanso-footer">
+  <div class="kanso-footer-inner t-caption">
+    <div class="kanso-footer-left">
+      <span class="kanso-footer-brand">{{ site.Title }}</span>
+      <span class="kanso-footer-sep" aria-hidden="true">·</span>
+      <span class="kanso-footer-copy tabular-nums-strict">
+        {{- with strings.TrimSpace site.Copyright -}}
+          {{ . }}
+        {{- else -}}
+          © {{ if and $since (ne (printf "%v" $since) $year) }}{{ $since }}–{{ $year }}{{ else }}{{ $year }}{{ end }}
+        {{- end -}}
+      </span>
+    </div>
+    {{- if or $hasFooterNav $showFooterLang $showExtToggle }}
+    <div class="kanso-footer-right">
+      {{- if $hasFooterNav }}
+      <nav class="kanso-footer-nav" aria-label="{{ partial "kanso/t.html" (dict "key" "nav_primary_aria" "default" "Primary navigation") }}" data-i18n-aria="nav_primary_aria">
+        {{- range $navItems }}
+          {{- if .footer }}
+            <a href="{{ .url }}"{{ if .i18nKey }} data-i18n="{{ .i18nKey }}"{{ end }}{{ if .external }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ .name }}</a>
+          {{- end }}
+        {{- end }}
+      </nav>
+      {{- end }}
+      {{- if or $showFooterLang $showExtToggle }}
+      <div class="kanso-footer-prefs{{ if $hasFooterNav }} has-divider{{ end }}">
+        {{- if $showFooterLang }}
+        <button
+          type="button"
+          class="kanso-footer-pref-btn kanso-lang-footer-btn t-caption"
+          data-lang-toggle
+          title="{{ partial "kanso/t.html" (dict "key" "lang_toggle_title" "default" "Switch language") }}"
+          aria-label="{{ partial "kanso/t.html" (dict "key" "lang_toggle_aria" "default" "Switch interface language") }}"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M2 12h20"></path>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+          <span data-lang-toggle-footer-label>{{ partial "kanso/t.html" (dict "key" "lang_toggle_footer" "default" "English") }}</span>
+        </button>
+        {{- end }}
+        {{- if $showExtToggle }}
+        <button
+          type="button"
+          class="kanso-footer-pref-btn kanso-ext-toggle-btn t-caption"
+          data-extlink-toggle
+          aria-pressed="true"
+          data-i18n-aria="ext_warn_toggle_aria"
+          aria-label="{{ partial "kanso/t.html" (dict "key" "ext_warn_toggle_aria" "default" "Toggle external link warning") }}"
+        >{{ partial "kanso/t.html" (dict "key" "ext_warn_toggle_on" "default" "External warning: On") }}</button>
+        {{- end }}
+      </div>
+      {{- end }}
+    </div>
+    {{- end }}
+  </div>
+</footer>

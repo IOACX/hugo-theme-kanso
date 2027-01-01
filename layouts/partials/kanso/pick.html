@@ -1,0 +1,11 @@
+{{- /* Returns (dict "v" value) for the first source map that defines .key (lowercase), else .default.
+       Used to support the structured params.yml layout while staying compatible with legacy flat keys. */ -}}
+{{- $found := false -}}
+{{- $val := .default -}}
+{{- range .sources -}}
+  {{- if and (not $found) (reflect.IsMap .) (isset . $.key) -}}
+    {{- $val = index . $.key -}}
+    {{- $found = true -}}
+  {{- end -}}
+{{- end -}}
+{{- return (dict "v" $val) -}}

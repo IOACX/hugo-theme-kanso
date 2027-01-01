@@ -1,0 +1,10 @@
+name = "Kanso"
+version = "0.0.1"
+license = "MIT"
+licenselink = "https://opensource.org/licenses/MIT"
+description = "Kanso (简素) — Minimalist, fast, bilingual (EN/ZH) Hugo theme with customizable navigation, 12-column editorial layout, dark mode, instant search, and zero external JS dependencies."
+homepage = "https://github.com/IOACX/hugo-theme-kanso"
+tags = ["blog", "minimal", "responsive", "dark-mode", "i18n", "seo", "fast", "clean"]
+features = ["dark-mode", "custom-navigation", "i18n-en-zh", "search", "toc", "archive-timeline", "blogroll", "seo-jsonld", "responsive-images"]
+min_version = "0.112.0"
+

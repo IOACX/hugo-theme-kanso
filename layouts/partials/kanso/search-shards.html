@@ -1,0 +1,85 @@
+{{- /* =========================================================================
+     Kanso Sharded Full-Text Search Index Builder (Cached Once Per Build)
+     Publishes:
+       - /search-index/manifest.json
+       - /search-index/shard-0.json, shard-1.json, ...
+     Works out-of-the-box via Hugo Pipes without requiring custom [outputs].
+     ========================================================================= */ -}}
+{{- $cfg := partialCached "kanso/config.html" . site.Language.Lang -}}
+{{- $mainSections := site.Params.mainSections | default (slice "posts") -}}
+{{- $dateFormat := site.Params.dateFormat | default "2006-01-02" -}}
+{{- $posts := where site.RegularPages "Section" "in" $mainSections -}}
+{{- if eq (len $posts) 0 -}}{{- $posts = site.RegularPages -}}{{- end -}}
+{{- $shardSize := $cfg.searchShardSize -}}
+{{- $enableFullText := $cfg.searchFullText -}}
+{{- $contentLen := $cfg.searchContentLength -}}
+
+{{- $total := len $posts -}}
+{{- $shardsMeta := slice -}}
+{{- $shardIdx := 0 -}}
+{{- $currentItems := slice -}}
+{{- $currentCats := slice -}}
+{{- $firstDate := "" -}}
+{{- $lastDate := "" -}}
+
+{{- range $i, $p := $posts -}}
+  {{- $cat := "" -}}
+  {{- with $p.Params.categories -}}
+    {{- if reflect.IsSlice . -}}
+      {{- if gt (len .) 0 -}}{{- $cat = printf "%v" (index . 0) -}}{{- end -}}
+    {{- else -}}
+      {{- $cat = printf "%v" . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $cat -}}{{- $currentCats = $currentCats | append $cat -}}{{- end -}}
+  {{- $tags := slice -}}
+  {{- with $p.Params.tags -}}
+    {{- if reflect.IsSlice . -}}{{- $tags = . -}}{{- else -}}{{- $tags = slice (printf "%v" .) -}}{{- end -}}
+  {{- end -}}
+  {{- $d := $p.Date.Format $dateFormat -}}
+  {{- if not $firstDate -}}{{- $firstDate = $d -}}{{- end -}}
+  {{- $lastDate = $d -}}
+  {{- $summary := $p.Description | default ($p.Summary | plainify) | replaceRE `\s*\{[^{}]*\.wp-block-heading[^{}]*\}` "" | replaceRE `\s+` " " | strings.TrimSpace | truncate 160 -}}
+  {{- $content := "" -}}
+  {{- if $enableFullText -}}
+    {{- $content = $p.Plain | replaceRE `\s*\{[^{}]*\.wp-block-heading[^{}]*\}` "" | replaceRE `\s+` " " | strings.TrimSpace | truncate $contentLen -}}
+  {{- end -}}
+  {{- $currentItems = $currentItems | append (dict
+    "title" $p.Title
+    "permalink" $p.RelPermalink
+    "date" $d
+    "category" $cat
+    "tags" $tags
+    "summary" $summary
+    "content" $content
+  ) -}}
+
+  {{- $isLast := eq (add $i 1) $total -}}
+  {{- if or (ge (len $currentItems) $shardSize) $isLast -}}
+    {{- $shardPath := printf "search-index/shard-%d.json" $shardIdx -}}
+    {{- $shardRes := ($currentItems | jsonify) | resources.FromString $shardPath | fingerprint -}}
+    {{- $shardsMeta = $shardsMeta | append (dict
+      "id" $shardIdx
+      "url" $shardRes.RelPermalink
+      "count" (len $currentItems)
+      "fromDate" $lastDate
+      "toDate" $firstDate
+      "categories" ($currentCats | uniq)
+    ) -}}
+    {{- $shardIdx = add $shardIdx 1 -}}
+    {{- $currentItems = slice -}}
+    {{- $currentCats = slice -}}
+    {{- $firstDate = "" -}}
+    {{- $lastDate = "" -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $manifest := dict
+  "version" 1
+  "total" $total
+  "shardSize" $shardSize
+  "fullText" $enableFullText
+  "shards" $shardsMeta
+-}}
+{{- $manifestRes := ($manifest | jsonify) | resources.FromString "search-index/manifest.json" | fingerprint -}}
+{{- return (dict "manifestURL" $manifestRes.RelPermalink "total" $total "shardCount" (len $shardsMeta)) -}}

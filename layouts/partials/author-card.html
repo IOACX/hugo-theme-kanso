@@ -1,0 +1,70 @@
+{{- $mainSections := site.Params.mainSections | default (slice "posts") -}}
+{{- $posts := where site.RegularPages "Section" "in" $mainSections -}}
+{{- if eq (len $posts) 0 -}}{{- $posts = site.RegularPages -}}{{- end -}}
+{{- $postCount := len $posts -}}
+{{- $tagCount := 0 -}}
+{{- with site.Taxonomies.tags -}}{{- $tagCount = len . -}}{{- end -}}
+
+{{- $authorName := site.Title -}}
+{{- $authorInitial := substr site.Title 0 1 -}}
+{{- $authorAvatar := "" -}}
+{{- $authorTitle := "" -}}
+{{- $authorBio := site.Params.description | default "" -}}
+{{- if reflect.IsMap site.Params.author -}}
+  {{- $authorName = site.Params.author.name | default $authorName -}}
+  {{- $authorInitial = site.Params.author.initial | default (substr $authorName 0 1) -}}
+  {{- $authorAvatar = site.Params.author.avatar | default "" -}}
+  {{- $authorTitle = site.Params.author.title | default "" -}}
+  {{- $authorBio = site.Params.author.bio | default $authorBio -}}
+{{- else if site.Params.author -}}
+  {{- $authorName = printf "%v" site.Params.author -}}
+  {{- $authorInitial = substr $authorName 0 1 -}}
+{{- end -}}
+
+{{- if not $authorAvatar -}}
+  {{- with site.Params.avatar -}}
+    {{- if eq (printf "%T" .) "string" -}}{{- $authorAvatar = . -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $authorAvatar -}}
+  {{- with site.Params.favicon -}}
+    {{- if eq (printf "%T" .) "string" -}}{{- $authorAvatar = . -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $archivesURL := "/archives/" | relLangURL -}}
+{{- $tagsURL := "/tags/" | relLangURL -}}
+
+<section class="kanso-widget kanso-author-card" aria-label="{{ partial "kanso/t.html" (dict "key" "author_card_aria" "default" "Author profile") }}" data-i18n-aria="author_card_aria">
+  <div class="kanso-author-head">
+    <div class="kanso-avatar{{ if $authorAvatar }} has-icon{{ end }}">
+      {{- if $authorAvatar -}}
+        <img src="{{ $authorAvatar | relURL }}" alt="{{ $authorName }}" width="48" height="48" loading="lazy" decoding="async" fetchpriority="low" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'" />
+        <span style="display:none;">{{ $authorInitial }}</span>
+      {{- else -}}
+        <span>{{ $authorInitial }}</span>
+      {{- end -}}
+    </div>
+    <div style="min-width:0;">
+      <div class="kanso-author-name t-h4">{{ $authorName }}</div>
+      {{- with $authorTitle -}}
+        <p class="kanso-author-title t-caption">{{ . }}</p>
+      {{- end -}}
+    </div>
+  </div>
+
+  {{- with $authorBio -}}
+    <p class="kanso-author-bio t-sm">{{ . }}</p>
+  {{- end -}}
+
+  <div class="kanso-author-stats tabular-nums-strict">
+    <a href="{{ $archivesURL }}" class="kanso-stat-cell">
+      <span class="kanso-stat-num t-sm">{{ $postCount }}</span>
+      <span class="kanso-stat-label t-micro" data-i18n="stat_posts">{{ partial "kanso/t.html" (dict "key" "stat_posts" "default" "Posts") }}</span>
+    </a>
+    <a href="{{ $tagsURL }}" class="kanso-stat-cell">
+      <span class="kanso-stat-num t-sm">{{ $tagCount }}</span>
+      <span class="kanso-stat-label t-micro" data-i18n="stat_tags">{{ partial "kanso/t.html" (dict "key" "stat_tags" "default" "Tags") }}</span>
+    </a>
+  </div>
+</section>

@@ -1,0 +1,39 @@
+{{- $cfg := partialCached "kanso/config.html" . site.Language.Lang -}}
+{{- $mainSections := site.Params.mainSections | default (slice "posts") -}}
+{{- $dateFormat := site.Params.dateFormat | default "2006-01-02" -}}
+{{- $enableFullText := $cfg.searchFullText -}}
+{{- $contentLen := $cfg.searchContentLength -}}
+{{- $posts := where site.RegularPages "Section" "in" $mainSections -}}
+{{- if eq (len $posts) 0 -}}
+  {{- $posts = site.RegularPages -}}
+{{- end -}}
+{{- $items := slice -}}
+{{- range $posts -}}
+  {{- $cat := "" -}}
+  {{- with .Params.categories -}}
+    {{- if reflect.IsSlice . -}}
+      {{- if gt (len .) 0 -}}{{- $cat = printf "%v" (index . 0) -}}{{- end -}}
+    {{- else -}}
+      {{- $cat = printf "%v" . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $tags := slice -}}
+  {{- with .Params.tags -}}
+    {{- if reflect.IsSlice . -}}{{- $tags = . -}}{{- else -}}{{- $tags = slice (printf "%v" .) -}}{{- end -}}
+  {{- end -}}
+  {{- $summary := .Description | default (.Summary | plainify) | replaceRE `\s*\{[^{}]*\.wp-block-heading[^{}]*\}` "" | replaceRE `\s+` " " | strings.TrimSpace | truncate 180 -}}
+  {{- $content := "" -}}
+  {{- if $enableFullText -}}
+    {{- $content = .Plain | replaceRE `\s*\{[^{}]*\.wp-block-heading[^{}]*\}` "" | replaceRE `\s+` " " | strings.TrimSpace | truncate $contentLen -}}
+  {{- end -}}
+  {{- $items = $items | append (dict
+    "title" .Title
+    "permalink" .RelPermalink
+    "date" (.Date.Format $dateFormat)
+    "category" $cat
+    "tags" $tags
+    "summary" $summary
+    "content" $content
+  ) -}}
+{{- end -}}
+{{- $items | jsonify -}}

@@ -1,0 +1,126 @@
+{{- $links := slice -}}
+{{- with (hugo.Data.friends | default hugo.Data.links) -}}
+  {{- if reflect.IsSlice . -}}{{- $links = . -}}{{- end -}}
+{{- end -}}
+{{- $ex := site.Params.friendExchange -}}
+{{- $pageSiteInfo := .Params.siteInfo -}}
+{{- $siteName := site.Title -}}
+{{- $siteURL := site.BaseURL -}}
+{{- $siteAvatar := printf "%savatar.png" site.BaseURL -}}
+{{- with site.Params.avatar -}}
+  {{- if eq (printf "%T" .) "string" -}}{{- $siteAvatar = . | absURL -}}{{- end -}}
+{{- end -}}
+{{- $siteDesc := site.Params.description | default "" -}}
+{{- $siteEmail := .Params.email | default site.Params.email | default "" -}}
+{{- if and (not $siteEmail) (reflect.IsMap site.Params.author) -}}
+  {{- $siteEmail = site.Params.author.email | default "" -}}
+{{- end -}}
+{{- $siteTip := partial "kanso/t.html" (dict "key" "friends_default_tip" "default" "After adding this site to your blogroll, send your site info by email to exchange links.") -}}
+{{- $isDefaultTip := true -}}
+{{- if reflect.IsMap $ex -}}
+  {{- $siteName = $ex.name | default $siteName -}}
+  {{- $siteURL = $ex.url | default $siteURL -}}
+  {{- $siteAvatar = $ex.avatar | default $siteAvatar -}}
+  {{- $siteDesc = $ex.desc | default $siteDesc -}}
+  {{- if $ex.tip -}}{{- $siteTip = $ex.tip -}}{{- $isDefaultTip = false -}}{{- end -}}
+  {{- $siteEmail = $ex.email | default $siteEmail -}}
+{{- end -}}
+{{- if reflect.IsMap $pageSiteInfo -}}
+  {{- $siteName = $pageSiteInfo.name | default $siteName -}}
+  {{- $siteURL = $pageSiteInfo.url | default $siteURL -}}
+  {{- $siteAvatar = $pageSiteInfo.avatar | default $siteAvatar -}}
+  {{- $siteDesc = $pageSiteInfo.desc | default $siteDesc -}}
+{{- end -}}
+{{- with .Params.exchangeTip -}}
+  {{- $siteTip = . -}}
+  {{- $isDefaultTip = false -}}
+{{- end -}}
+{{- $colors := slice "sky" "amber" "emerald" "violet" "rose" "zinc" -}}
+
+<section class="kanso-page-stack" style="gap:2.5rem;" aria-label="{{ partial "kanso/t.html" (dict "key" "friends_aria" "default" "Friends") }}" data-i18n-aria="friends_aria">
+  <header class="kanso-page-header">
+    <div>
+      <div class="kanso-page-eyebrow t-caption font-mono">BLOGROLL · FRIENDS</div>
+      <h1 class="kanso-page-title t-h1"{{ if not .Title }} data-i18n="friends_title"{{ end }}>{{ .Title | default (partial "kanso/t.html" (dict "key" "friends_title" "default" "Friends")) }}</h1>
+      <p class="kanso-page-lead t-lead"{{ if not .Description }} data-i18n="friends_default_lead"{{ end }}>{{ .Description | default (partial "kanso/t.html" (dict "key" "friends_default_lead" "default" "Independent blogs are the warmest archipelago on the web.")) }}</p>
+    </div>
+  </header>
+
+  <!-- 3-Column Friend Cards Grid -->
+  {{- if gt (len $links) 0 }}
+  <div class="kanso-links-grid">
+    {{- range $idx, $link := $links }}
+      {{- $name := $link.name | default $link.title | default "Friend" -}}
+      {{- $desc := $link.desc | default $link.description | default "" -}}
+      {{- $url := $link.url | default "#" -}}
+      {{- $avatar := $link.avatar | default $link.image | default "" -}}
+      {{- $initial := $link.initial | default (substr $name 0 1) -}}
+      {{- $color := $link.color | default (index $colors (mod $idx (len $colors))) -}}
+      {{- $tag := $link.tag | default "" -}}
+      <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" class="kanso-link-card">
+        <div class="kanso-link-avatar color-{{ $color }}">
+          {{- if $avatar }}
+            <img src="{{ $avatar }}" alt="{{ $name }}" width="48" height="48" loading="lazy" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'" />
+            <span style="display:none;">{{ $initial }}</span>
+          {{- else }}
+            <span>{{ $initial }}</span>
+          {{- end }}
+        </div>
+        <div class="kanso-link-info">
+          <div class="kanso-link-top">
+            <h2 class="kanso-link-name t-sm">{{ $name }}</h2>
+            {{- with $tag }}
+              <span class="kanso-link-tag t-micro">{{ . }}</span>
+            {{- end }}
+          </div>
+          {{- with $desc }}
+            <p class="kanso-link-desc t-caption">{{ . }}</p>
+          {{- end }}
+        </div>
+      </a>
+    {{- end }}
+  </div>
+  {{- end }}
+
+  <!-- Exchange Link Info Card -->
+  <div class="kanso-exchange-card">
+    <div class="kanso-exchange-head">
+      <div>
+        <h2 class="kanso-exchange-title t-h3" data-i18n="friends_exchange_title">{{ partial "kanso/t.html" (dict "key" "friends_exchange_title" "default" "Exchange Links / Site Info") }}</h2>
+        <p class="kanso-exchange-sub t-sm"{{ if $isDefaultTip }} data-i18n="friends_default_tip"{{ end }}>{{ $siteTip }}</p>
+      </div>
+      <div class="kanso-exchange-actions">
+        {{- with $siteEmail }}
+          {{- $mailSubject := partial "kanso/t.html" (dict "key" "friends_email_subject" "args" (dict "SiteName" $siteName) "default" (printf "Link Exchange - %s" $siteName)) -}}
+          <a
+            href="mailto:{{ . }}?subject={{ $mailSubject | urlquery }}"
+            class="kanso-btn kanso-btn-secondary kanso-btn-sm t-caption"
+            data-i18n="friends_email_btn"
+          >{{ partial "kanso/t.html" (dict "key" "friends_email_btn" "default" "Email Request") }}</a>
+        {{- end }}
+        <button
+          type="button"
+          class="kanso-btn kanso-btn-primary kanso-btn-sm t-caption"
+          data-copy-target="kanso-site-link-yaml"
+          data-i18n="friends_copy_yaml_btn"
+          data-i18n-copy-msg="friends_copy_yaml_msg"
+          data-copy-msg="{{ partial "kanso/t.html" (dict "key" "friends_copy_yaml_msg" "default" "Site YAML copied") }}"
+        >{{ partial "kanso/t.html" (dict "key" "friends_copy_yaml_btn" "default" "Copy Site YAML") }}</button>
+      </div>
+    </div>
+    <pre id="kanso-site-link-yaml" class="kanso-yaml-pre font-mono t-caption">name: {{ $siteName }}
+url: {{ $siteURL }}
+avatar: {{ $siteAvatar }}
+desc: {{ $siteDesc }}</pre>
+  </div>
+
+  {{- if .Content }}
+  <div class="kanso-article-card">
+    <div class="kanso-prose" style="padding-top:0;">
+      {{ .Content }}
+    </div>
+  </div>
+  {{- end }}
+
+  {{ partial "comments.html" . }}
+</section>

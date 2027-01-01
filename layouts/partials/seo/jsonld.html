@@ -1,0 +1,205 @@
+{{- /* =========================================================================
+     Kanso JSON-LD Structured Data (@graph: WebSite, Person, BlogPosting, BreadcrumbList)
+     ========================================================================= */ -}}
+{{- if ne .Kind "404" -}}
+{{- $cfg := partialCached "kanso/config.html" . site.Language.Lang -}}
+{{- $siteURL := site.Home.Permalink -}}
+{{- $locale := $cfg.htmlLang -}}
+{{- $mainSections := site.Params.mainSections | default (slice "posts") -}}
+{{- $isMainPost := and .IsPage (in $mainSections .Section) -}}
+
+{{- $authorName := site.Title -}}
+{{- $authorAvatar := "" -}}
+{{- if .Params.author -}}
+  {{- $authorName = printf "%v" .Params.author -}}
+{{- else if reflect.IsMap site.Params.author -}}
+  {{- $authorName = site.Params.author.name | default $authorName -}}
+  {{- $authorAvatar = site.Params.author.avatar | default "" -}}
+{{- else if site.Params.author -}}
+  {{- $authorName = printf "%v" site.Params.author -}}
+{{- end -}}
+{{- if not $authorAvatar -}}
+  {{- with site.Params.avatar -}}
+    {{- if eq (printf "%T" .) "string" -}}{{- $authorAvatar = . -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $siteLogo := site.Params.siteIcon | default site.Params.favicon | default $authorAvatar | default "" -}}
+
+{{- $personID := printf "%s#author" $siteURL -}}
+{{- $websiteID := printf "%s#website" $siteURL -}}
+
+{{- $person := dict
+  "@type" "Person"
+  "@id" $personID
+  "name" $authorName
+  "url" $siteURL
+-}}
+{{- if and $authorAvatar (eq (printf "%T" $authorAvatar) "string") -}}
+  {{- $person = merge $person (dict "image" ($authorAvatar | absURL)) -}}
+{{- end -}}
+
+{{- $seoDesc := site.Params.description | default "" -}}
+{{- $altNames := slice -}}
+{{- if reflect.IsMap site.Params.seo -}}
+  {{- with site.Params.seo.description -}}
+    {{- if eq (printf "%T" .) "string" -}}{{- $seoDesc = . -}}{{- end -}}
+  {{- end -}}
+  {{- with site.Params.seo.alternateNames -}}
+    {{- if reflect.IsSlice . -}}
+      {{- $altNames = . -}}
+    {{- else if eq (printf "%T" .) "string" -}}
+      {{- $altNames = slice . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $website := dict
+  "@type" "WebSite"
+  "@id" $websiteID
+  "url" $siteURL
+  "name" site.Title
+  "description" $seoDesc
+  "inLanguage" $locale
+  "publisher" (dict "@id" $personID)
+-}}
+{{- if gt (len $altNames) 0 -}}
+  {{- $website = merge $website (dict "alternateName" $altNames) -}}
+{{- end -}}
+
+{{- $graph := slice $person $website -}}
+
+{{- /* BreadcrumbList for non-home pages */ -}}
+{{- if not .IsHome -}}
+  {{- $homeLabel := partial "kanso/t.html" (dict "key" "nav_home" "default" "Home") -}}
+  {{- $crumbs := slice (dict "@type" "ListItem" "position" 1 "name" $homeLabel "item" $siteURL) -}}
+  {{- $pos := 2 -}}
+  {{- if $isMainPost -}}
+    {{- range first 1 (.GetTerms "categories") -}}
+      {{- $crumbs = $crumbs | append (dict "@type" "ListItem" "position" $pos "name" .LinkTitle "item" .Permalink) -}}
+      {{- $pos = add $pos 1 -}}
+    {{- end -}}
+  {{- else if eq .Kind "term" -}}
+    {{- $taxURL := printf "/%s/" .Data.Plural | absURL -}}
+    {{- $taxLabel := cond (eq .Data.Plural "tags") (partial "kanso/t.html" (dict "key" "taxonomy_tags_title" "default" "All Tags")) (partial "kanso/t.html" (dict "key" "taxonomy_categories_title" "default" "All Categories")) -}}
+    {{- $crumbs = $crumbs | append (dict "@type" "ListItem" "position" $pos "name" $taxLabel "item" $taxURL) -}}
+    {{- $pos = add $pos 1 -}}
+  {{- end -}}
+  {{- $secLowerCrumb := lower (.Section | default "") -}}
+  {{- $layLowerCrumb := lower (.Layout | default "") -}}
+  {{- $crumbName := strings.TrimSpace (.LinkTitle | default .Title | default "") -}}
+  {{- $crumbNameLower := lower $crumbName -}}
+  {{- if or (eq $layLowerCrumb "archives") (eq $secLowerCrumb "archives") -}}
+    {{- if or (not $crumbName) (eq $crumbNameLower "archives") -}}{{- $crumbName = partial "kanso/t.html" (dict "key" "archives_title" "default" "Archives") -}}{{- end -}}
+  {{- else if or (eq $layLowerCrumb "friends") (eq $layLowerCrumb "links") (eq $secLowerCrumb "friends") -}}
+    {{- if not $crumbName -}}{{- $crumbName = partial "kanso/t.html" (dict "key" "friends_title" "default" "Friends") -}}{{- end -}}
+  {{- else if or (eq $layLowerCrumb "about") (eq $secLowerCrumb "about") -}}
+    {{- if not $crumbName -}}{{- $crumbName = partial "kanso/t.html" (dict "key" "nav_about" "default" "About") -}}{{- end -}}
+  {{- else if eq .Kind "taxonomy" -}}
+    {{- if and (eq .Data.Plural "tags") (or (not $crumbName) (eq $crumbNameLower "tags")) -}}{{- $crumbName = partial "kanso/t.html" (dict "key" "taxonomy_tags_title" "default" "All Tags") -}}
+    {{- else if and (eq .Data.Plural "categories") (or (not $crumbName) (eq $crumbNameLower "categories")) -}}{{- $crumbName = partial "kanso/t.html" (dict "key" "taxonomy_categories_title" "default" "All Categories") -}}
+    {{- end -}}
+  {{- else if and (eq .Kind "section") (eq $secLowerCrumb "posts") (or (not $crumbName) (eq $crumbNameLower "posts")) -}}
+    {{- $crumbName = partial "kanso/t.html" (dict "key" "filter_all_posts" "default" "All Posts") -}}
+  {{- end -}}
+  {{- $crumbs = $crumbs | append (dict "@type" "ListItem" "position" $pos "name" ($crumbName | default site.Title) "item" .Permalink) -}}
+  {{- $graph = $graph | append (dict
+    "@type" "BreadcrumbList"
+    "@id" (printf "%s#breadcrumb" .Permalink)
+    "itemListElement" $crumbs
+  ) -}}
+{{- end -}}
+
+{{- /* BlogPosting for main posts */ -}}
+{{- if $isMainPost -}}
+  {{- $rawPostDesc := .Description | default "" -}}
+  {{- if and (not $rawPostDesc) .Params.excerpt -}}
+    {{- $rawPostDesc = printf "%v" .Params.excerpt -}}
+  {{- end -}}
+  {{- if not $rawPostDesc -}}
+    {{- $rawPostDesc = .Summary | plainify -}}
+  {{- end -}}
+  {{- $desc := $rawPostDesc | replaceRE `\s*\{[^{}]*\.wp-block-heading[^{}]*\}` "" | replaceRE "\\s+" " " | strings.TrimSpace | truncate 160 -}}
+  {{- $cover := "" -}}
+  {{- with .Params.cover -}}
+    {{- if reflect.IsMap . -}}{{- $cover = .image | default "" -}}{{- else if eq (printf "%T" .) "string" -}}{{- $cover = . -}}{{- end -}}
+  {{- else -}}
+    {{- with .Params.image -}}
+      {{- if eq (printf "%T" .) "string" -}}{{- $cover = . -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $pub := dict "@type" "Person" "@id" $personID "name" $authorName -}}
+  {{- if and $siteLogo (eq (printf "%T" $siteLogo) "string") -}}
+    {{- $pub = merge $pub (dict "logo" (dict "@type" "ImageObject" "url" ($siteLogo | absURL))) -}}
+  {{- end -}}
+
+  {{- $posting := dict
+    "@type" "BlogPosting"
+    "@id" (printf "%s#article" .Permalink)
+    "isPartOf" (dict "@id" $websiteID)
+    "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink)
+    "headline" .Title
+    "description" $desc
+    "inLanguage" $locale
+    "wordCount" .WordCount
+    "author" (dict "@id" $personID)
+    "publisher" $pub
+    "url" .Permalink
+  -}}
+  {{- if not .Date.IsZero -}}
+    {{- $posting = merge $posting (dict "datePublished" (.Date.Format "2006-01-02T15:04:05Z07:00")) -}}
+  {{- end -}}
+  {{- if not .Lastmod.IsZero -}}
+    {{- $posting = merge $posting (dict "dateModified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00")) -}}
+  {{- else if not .Date.IsZero -}}
+    {{- $posting = merge $posting (dict "dateModified" (.Date.Format "2006-01-02T15:04:05Z07:00")) -}}
+  {{- end -}}
+  {{- with $cover -}}
+    {{- $posting = merge $posting (dict "image" (. | absURL)) -}}
+  {{- end -}}
+  {{- $cats := .GetTerms "categories" -}}
+  {{- if gt (len $cats) 0 -}}
+    {{- $posting = merge $posting (dict "articleSection" (index $cats 0).LinkTitle) -}}
+  {{- end -}}
+  {{- $tagNames := slice -}}
+  {{- range (.GetTerms "tags") -}}{{- $tagNames = $tagNames | append .LinkTitle -}}{{- end -}}
+  {{- if gt (len $tagNames) 0 -}}
+    {{- $posting = merge $posting (dict "keywords" (delimit $tagNames ", ")) -}}
+  {{- end -}}
+  {{- $graph = $graph | append $posting -}}
+{{- else if not .IsHome -}}
+  {{- $pageType := "WebPage" -}}
+  {{- $secLower := lower (.Section | default "") -}}
+  {{- $layLower := lower (.Layout | default "") -}}
+  {{- if or (eq .Kind "taxonomy") (eq .Kind "term") (eq $layLower "archives") (eq $secLower "archives") -}}
+    {{- $pageType = "CollectionPage" -}}
+  {{- else if or (eq $layLower "about") (eq $secLower "about") -}}
+    {{- $pageType = "ProfilePage" -}}
+  {{- end -}}
+  {{- $wpName := strings.TrimSpace (.Title | default "") -}}
+  {{- $wpNameLower := lower $wpName -}}
+  {{- if or (eq $layLower "archives") (eq $secLower "archives") -}}
+    {{- if or (not $wpName) (eq $wpNameLower "archives") -}}{{- $wpName = partial "kanso/t.html" (dict "key" "archives_title" "default" "Archives") -}}{{- end -}}
+  {{- else if or (eq $layLower "friends") (eq $layLower "links") (eq $secLower "friends") -}}
+    {{- if not $wpName -}}{{- $wpName = partial "kanso/t.html" (dict "key" "friends_title" "default" "Friends") -}}{{- end -}}
+  {{- else if or (eq $layLower "about") (eq $secLower "about") -}}
+    {{- if not $wpName -}}{{- $wpName = partial "kanso/t.html" (dict "key" "nav_about" "default" "About") -}}{{- end -}}
+  {{- else if eq .Kind "taxonomy" -}}
+    {{- if and (eq .Data.Plural "tags") (or (not $wpName) (eq $wpNameLower "tags")) -}}{{- $wpName = partial "kanso/t.html" (dict "key" "taxonomy_tags_title" "default" "All Tags") -}}
+    {{- else if and (eq .Data.Plural "categories") (or (not $wpName) (eq $wpNameLower "categories")) -}}{{- $wpName = partial "kanso/t.html" (dict "key" "taxonomy_categories_title" "default" "All Categories") -}}
+    {{- end -}}
+  {{- else if and (eq .Kind "section") (eq $secLower "posts") (or (not $wpName) (eq $wpNameLower "posts")) -}}
+    {{- $wpName = partial "kanso/t.html" (dict "key" "filter_all_posts" "default" "All Posts") -}}
+  {{- end -}}
+  {{- $graph = $graph | append (dict
+    "@type" $pageType
+    "@id" .Permalink
+    "url" .Permalink
+    "name" ($wpName | default site.Title)
+    "isPartOf" (dict "@id" $websiteID)
+    "inLanguage" $locale
+  ) -}}
+{{- end -}}
+
+{{- $schema := dict "@context" "https://schema.org" "@graph" $graph -}}
+<script type="application/ld+json">{{ $schema | jsonify | safeJS }}</script>
+{{- end -}}

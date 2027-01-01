@@ -1,0 +1,148 @@
+{{- $cfg := partialCached "kanso/config.html" . site.Language.Lang -}}
+{{- $mainSections := site.Params.mainSections | default (slice "posts") -}}
+{{- $isArticle := and .IsPage (in $mainSections .Section) (not (in (slice "archives" "friends" "links" "about") .Layout)) -}}
+{{- $packs := dict -}}
+{{- if $cfg.i18nEnable -}}
+  {{- $packs = partialCached "kanso/i18n-packs.html" . site.Language.Lang -}}
+{{- end -}}
+{{- $pageUrls := dict -}}
+{{- if and hugo.IsMultilingual (gt (len .Translations) 0) -}}
+  {{- $curNorm := cond (hasPrefix (lower site.Language.Lang) "zh") "zh-cn" (cond (hasPrefix (lower site.Language.Lang) "en") "en" (lower site.Language.Lang)) -}}
+  {{- $pageUrls = merge $pageUrls (dict $curNorm .RelPermalink) -}}
+  {{- range .Translations -}}
+    {{- $tNorm := cond (hasPrefix (lower .Language.Lang) "zh") "zh-cn" (cond (hasPrefix (lower .Language.Lang) "en") "en" (lower .Language.Lang)) -}}
+    {{- $pageUrls = merge $pageUrls (dict $tNorm .RelPermalink) -}}
+  {{- end -}}
+{{- end -}}
+{{- $i18nCfg := dict
+  "enable" $cfg.i18nEnable
+  "showToggle" $cfg.i18nShowToggle
+  "defaultLang" $cfg.effectiveLang
+  "autoDetect" $cfg.i18nAutoDetect
+  "packs" $packs
+  "pageUrls" $pageUrls
+-}}
+{{- $kansoI18n := dict
+  "lang" $cfg.effectiveLang
+  "copied" (partial "kanso/t.html" (dict "key" "toast_copied" "default" "Copied to clipboard"))
+  "copyFailed" (partial "kanso/t.html" (dict "key" "toast_copy_failed" "default" "Copy failed, please copy manually"))
+  "codeCopy" (partial "kanso/t.html" (dict "key" "code_copy" "default" "Copy"))
+  "codeCopiedBtn" (partial "kanso/t.html" (dict "key" "code_copied_btn" "default" "Copied ✓"))
+  "codeCopiedToast" (partial "kanso/t.html" (dict "key" "code_copied_toast" "default" "Code snippet copied"))
+  "codeWrap" (partial "kanso/t.html" (dict "key" "code_wrap" "default" "Wrap"))
+  "codeNoWrap" (partial "kanso/t.html" (dict "key" "code_nowrap" "default" "No Wrap"))
+  "codeWrapTitle" (partial "kanso/t.html" (dict "key" "code_wrap_title" "default" "Toggle line wrap"))
+  "focusMode" (partial "kanso/t.html" (dict "key" "focus_mode" "default" "Focus Mode"))
+  "focusModeExit" (partial "kanso/t.html" (dict "key" "focus_mode_exit" "default" "Exit Focus"))
+  "lightboxAlt" (partial "kanso/t.html" (dict "key" "lightbox_aria" "default" "Image preview"))
+  "quoteFallbackFrom" (partial "kanso/t.html" (dict "key" "quote_fallback_from" "default" "Quote"))
+  "searchLoading" (partial "kanso/t.html" (dict "key" "search_loading" "default" "Loading post index..."))
+  "searchBadgePost" (partial "kanso/t.html" (dict "key" "search_badge_post" "default" "Post"))
+  "searchBadgePage" (partial "kanso/t.html" (dict "key" "search_badge_page" "default" "Page"))
+  "searchFoundTpl" (partial "kanso/t.html" (dict "key" "search_found_count" "args" (dict "Count" "__COUNT__") "default" "Found __COUNT__ matching posts"))
+  "searchTotalTpl" (partial "kanso/t.html" (dict "key" "search_total_indexed" "args" (dict "Count" "__COUNT__") "default" "__COUNT__ posts indexed"))
+  "searchEmptyTpl" (partial "kanso/t.html" (dict "key" "search_no_results" "args" (dict "Query" "__QUERY__") "default" "No results found for “__QUERY__”"))
+  "searchEmptyHint" (partial "kanso/t.html" (dict "key" "search_empty_hint" "default" "Try shorter keywords, another term, or reset your filter:"))
+  "searchRetryAllCats" (partial "kanso/t.html" (dict "key" "search_retry_all_cats" "default" "Search all categories"))
+  "searchResetQuery" (partial "kanso/t.html" (dict "key" "search_reset_query" "default" "Reset search"))
+  "searchSuggestCats" (partial "kanso/t.html" (dict "key" "search_suggest_cats" "default" "Try popular categories:"))
+  "searchRecentLabel" (partial "kanso/t.html" (dict "key" "search_recent_label" "default" "Recent searches"))
+  "searchRecentClear" (partial "kanso/t.html" (dict "key" "search_recent_clear" "default" "Clear"))
+  "searchRecentRemove" (partial "kanso/t.html" (dict "key" "search_recent_remove" "default" "Remove"))
+  "staleNoticeTpl" (partial "kanso/t.html" (dict "key" "stale_notice_text" "args" (dict "Age" "__AGE__") "default" "This post was published __AGE__ ago. Some information may have changed; please refer to the latest details."))
+  "staleDaysTpl" (partial "kanso/t.html" (dict "key" "stale_days_unit" "args" (dict "Count" "__COUNT__") "default" "__COUNT__ days"))
+  "staleYearsTpl" (partial "kanso/t.html" (dict "key" "stale_years_unit" "args" (dict "Count" "__COUNT__") "default" "__COUNT__ years"))
+  "staleMonthsTpl" (partial "kanso/t.html" (dict "key" "stale_months_unit" "args" (dict "Count" "__COUNT__") "default" "__COUNT__ months"))
+  "widgetShowMoreTpl" (partial "kanso/t.html" (dict "key" "widget_show_more" "args" (dict "Count" "__COUNT__") "default" "Show all (+__COUNT__)"))
+  "widgetCollapse" (partial "kanso/t.html" (dict "key" "widget_collapse" "default" "Collapse"))
+  "readingTimeFullTpl" (partial "kanso/t.html" (dict "key" "reading_time_full" "args" (dict "Count" "__COUNT__") "default" "~__COUNT__ min read"))
+  "archivesLoading" (partial "kanso/t.html" (dict "key" "archives_loading" "default" "Loading archive..."))
+  "moreCategoriesTpl" (partial "kanso/t.html" (dict "key" "filter_more_categories" "args" (dict "Count" "__COUNT__") "default" "More (+__COUNT__)"))
+  "allCategories" (partial "kanso/t.html" (dict "key" "filter_all_categories" "default" "All Categories"))
+  "collapseCategories" (partial "kanso/t.html" (dict "key" "filter_collapse_categories" "default" "Collapse"))
+  "extWarnSecure" (partial "kanso/t.html" (dict "key" "ext_warn_secure" "default" "HTTPS"))
+  "extWarnInsecure" (partial "kanso/t.html" (dict "key" "ext_warn_insecure" "default" "HTTP · Unencrypted"))
+  "extWarnToggleOn" (partial "kanso/t.html" (dict "key" "ext_warn_toggle_on" "default" "External warning: On"))
+  "extWarnToggleOff" (partial "kanso/t.html" (dict "key" "ext_warn_toggle_off" "default" "External warning: Off"))
+  "extWarnEnabledToast" (partial "kanso/t.html" (dict "key" "ext_warn_enabled_toast" "default" "External link reminder enabled"))
+  "extWarnDisabledToast" (partial "kanso/t.html" (dict "key" "ext_warn_disabled_toast" "default" "External link reminder disabled"))
+  "langToggleShort" (partial "kanso/t.html" (dict "key" "lang_toggle_short" "default" "EN"))
+  "langToggleFooter" (partial "kanso/t.html" (dict "key" "lang_toggle_footer" "default" "English"))
+  "langToggleAria" (partial "kanso/t.html" (dict "key" "lang_toggle_aria" "default" "Switch interface language"))
+  "langToggleTitle" (partial "kanso/t.html" (dict "key" "lang_toggle_title" "default" "Switch interface language"))
+  "langSwitchedToast" (partial "kanso/t.html" (dict "key" "lang_switched_toast" "default" "Language switched"))
+  "isCJK" $cfg.isCJK
+-}}
+<!DOCTYPE html>
+<html lang="{{ $cfg.htmlLang }}" data-lang="{{ $cfg.effectiveLang }}">
+<head>
+  {{ partial "head.html" . }}
+</head>
+<body>
+  {{- if and (reflect.IsMap site.Params.injector) site.Params.injector.body_begin }}
+    {{ site.Params.injector.body_begin | safeHTML }}
+  {{- end }}
+
+  <a href="#main-content" class="kanso-skip-link t-caption" data-i18n="skip_to_content">{{ partial "kanso/t.html" (dict "key" "skip_to_content" "default" "Skip to content") }}</a>
+
+  {{- if $isArticle }}
+  <!-- Reading Progress Bar (3px) -->
+  <div id="reading-progress-wrap" class="kanso-progress-wrap" aria-hidden="true">
+    <div id="reading-progress-bar" class="kanso-progress-bar"></div>
+  </div>
+  {{- end }}
+
+  {{ partial "header.html" . }}
+
+  <main id="main-content" class="kanso-main" role="main">
+    {{ block "main" . }}{{ end }}
+  </main>
+
+  <!-- Optional Footer Banner Google AdSense Slot (Zero-CLS, Placed Above Footer) -->
+  {{- if and $cfg.adsenseEnable $cfg.adsenseFooter $cfg.adsenseClient $cfg.adsenseFooterSlot }}
+  <div class="kanso-ad-footer-wrap">
+    <aside class="kanso-ad-widget kanso-ad-banner-card" aria-label="{{ partial "kanso/t.html" (dict "key" "ad_aria" "default" "Advertisement") }}" data-i18n-aria="ad_aria">
+      <div class="kanso-ad-footer-box">
+        <ins class="adsbygoogle"
+             style="display:block; width:100%; max-width:728px; height:90px; margin:0 auto;"
+             data-ad-client="{{ $cfg.adsenseClient }}"
+             data-ad-slot="{{ $cfg.adsenseFooterSlot }}"
+             data-ad-format="horizontal"
+             data-full-width-responsive="false"></ins>
+        <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+      </div>
+    </aside>
+  </div>
+  {{- end }}
+
+  <!-- Custom Body End Injector (Wraps in Zero-CLS Ad Card ONLY when snippet is an ad unit) -->
+  {{- if and (reflect.IsMap site.Params.injector) site.Params.injector.body_end }}
+    {{- $bodyEndRaw := printf "%v" site.Params.injector.body_end -}}
+    {{- $bodyEndLower := lower $bodyEndRaw -}}
+    {{- $isBodyEndAd := or (strings.Contains $bodyEndLower "adsbygoogle") (strings.Contains $bodyEndLower "data-ad-slot") -}}
+    {{- if $isBodyEndAd }}
+  <div class="kanso-ad-footer-wrap">
+    <aside class="kanso-ad-widget kanso-ad-banner-card" aria-label="{{ partial "kanso/t.html" (dict "key" "ad_aria" "default" "Advertisement") }}" data-i18n-aria="ad_aria">
+      <div class="kanso-ad-footer-box">
+        {{ site.Params.injector.body_end | safeHTML }}
+      </div>
+    </aside>
+  </div>
+    {{- else }}
+      {{ site.Params.injector.body_end | safeHTML }}
+    {{- end }}
+  {{- end }}
+
+  {{ partial "footer.html" . }}
+  {{ partial "search-modal.html" . }}
+  {{ partial "lightbox.html" . }}
+  {{ partial "external-link-modal.html" . }}
+
+  <script id="kanso-i18n" type="application/json">{{ $kansoI18n | jsonify | safeJS }}</script>
+  <script id="kanso-i18n-config" type="application/json">{{ $i18nCfg | jsonify | safeJS }}</script>
+
+  <!-- Hugo Pipes: Minify & Fingerprint Pure JS -->
+  {{- $js := resources.Get "js/main.js" | minify | fingerprint -}}
+  <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" crossorigin="anonymous" defer></script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+/* ==========================================================================
+   Kanso（简素）Hugo Theme — Core Design Tokens
+   Locked Spec:
+     - Type Scale: Compact Technical (1.150)
+     - UI Sans Font Stack: Inter + Noto Sans SC / TC
+     - Border Radius: Soft Organic (md: 16px / lg: 24px)
+     - Color System: Zinc Neutral + Indigo Accent (Light & Dark)
+   ========================================================================== */
+
+/* Metric-adjusted Inter fallback to prevent WebFont FOUT Layout Shift (Zero-CLS) */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Segoe UI");
+  ascent-override: 90.2%;
+  descent-override: 22.48%;
+  line-gap-override: 0%;
+  size-adjust: 107.4%;
+}
+
+:root {
+  /* === 1. UI 无衬线字体族 & 等宽字体族（本地系统 CJK 优先防字体回流偏移） === */
+  --font-ui-sans: "Inter", "Inter Fallback", -apple-system, BlinkMacSystemFont, "PingFang SC", "PingFang TC", "Hiragino Sans GB", "Microsoft YaHei", "Microsoft JhengHei", "Noto Sans SC", "Noto Sans TC", sans-serif;
+  --font-ui-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* === 2. 字级阶梯（紧凑技术标准 · Ratio 1.150） === */
+  --text-micro: 0.6875rem;    /* 11px */
+  --leading-micro: 1.35;
+  --tracking-micro: 0.04em;
+
+  --text-caption: 0.75rem;    /* 12px */
+  --leading-caption: 1.45;
+  --tracking-caption: 0.02em;
+
+  --text-sm: 0.8125rem;       /* 13px - 导航栏、按钮、表格 */
+  --leading-sm: 1.5;
+  --tracking-sm: 0.005em;
+
+  --text-base: 0.9375rem;     /* 15px - 技术长文高密度正文 */
+  --leading-base: 1.7;
+  --tracking-base: 0.01em;
+
+  --text-lead: 1.0625rem;     /* 17px - 文章导语/摘要 */
+  --leading-lead: 1.65;
+  --tracking-lead: 0em;
+
+  --text-h4: 1.125rem;        /* 18px - 侧边栏与卡片标题 */
+  --leading-h4: 1.45;
+  --tracking-h4: -0.008em;
+
+  --text-h3: 1.25rem;         /* 20px - 正文次级标题 */
+  --leading-h3: 1.38;
+  --tracking-h3: -0.012em;
+
+  --text-h2: 1.5rem;          /* 24px - 正文大段标题 */
+  --leading-h2: 1.3;
+  --tracking-h2: -0.018em;
+
+  --text-h1: 2rem;            /* 32px - 单篇文章主标 */
+  --leading-h1: 1.22;
+  --tracking-h1: -0.025em;
+
+  --text-display: 2.375rem;   /* 38px - 首页 Hero 大标题 */
+  --leading-display: 1.15;
+  --tracking-display: -0.03em;
+
+  /* === 3. 圆角规范（温润有机标准 · md: 16px / lg: 24px） === */
+  --radius-none: 0px;
+  --radius-xs: 8px;       /* 标签 Tag / 徽章 Badge / 快捷键 Kbd / 行内代码 */
+  --radius-sm: 12px;      /* 按钮 / 输入框 / 导航项 */
+  --radius-md: 16px;      /* 卡片封面图 / 文内图片 / 代码块 / 提示框 / 版权卡 */
+  --radius-lg: 24px;      /* 文章卡片 / 侧边栏面板 / 广告外框 / 归档节点卡 */
+  --radius-xl: 32px;      /* Hero 容器 / 文章正文主容器 / 搜索弹窗 */
+  --radius-pill: 9999px;  /* 筛选胶囊 / 头像 / 时间线节点 */
+
+  /* === 4. 亮色主题色彩体系（Zinc 灰阶 + Indigo 主题色） === */
+  --bg-page: #fafafa;                      /* zinc-50 */
+  --bg-surface: #ffffff;                   /* white */
+  --bg-surface-alpha: rgba(255, 255, 255, 0.8);
+  --bg-footer: rgba(255, 255, 255, 0.6);
+  --bg-muted: rgba(244, 244, 245, 0.7);    /* zinc-100/70 - 广告降噪底色 */
+  --bg-subtle: #f4f4f5;                    /* zinc-100 */
+  --bg-subtle-alpha: rgba(244, 244, 245, 0.8);
+  --bg-elevated: #fafafa;                  /* zinc-50 */
+  --bg-elevated-alpha: rgba(250, 250, 250, 0.9);
+  --bg-hover: #f4f4f5;                     /* zinc-100 */
+  --bg-hover-strong: #e4e4e7;              /* zinc-200 */
+  --bg-invert: #18181b;                    /* zinc-900 */
+  --text-invert: #ffffff;
+
+  --border-default: rgba(228, 228, 231, 0.9); /* zinc-200/90 */
+  --border-subtle: rgba(228, 228, 231, 0.7);
+  --border-divider: rgba(228, 228, 231, 0.8);
+  --border-light: #f4f4f5;                 /* zinc-100 */
+  --border-strong: #d4d4d8;                /* zinc-300 */
+
+  --text-primary: #18181b;                 /* zinc-900 */
+  --text-heading: #18181b;                 /* zinc-900 */
+  --text-body: #3f3f46;                    /* zinc-700 */
+  --text-secondary: #52525b;               /* zinc-600 */
+  --text-muted: #71717a;                   /* zinc-500 */
+  --text-faint: #a1a1aa;                   /* zinc-400 */
+
+  --accent: #4f46e5;                       /* indigo-600 */
+  --accent-solid: #6366f1;                 /* indigo-500 */
+  --accent-text: #4338ca;                  /* indigo-700 */
+  --accent-soft: #eef2ff;                  /* indigo-50 */
+  --accent-soft-alpha: rgba(238, 242, 255, 0.7);
+  --accent-border: rgba(129, 140, 248, 0.8);
+  --accent-callout-border: rgba(199, 210, 254, 0.8);
+  --accent-callout-title: #1e1b4b;
+  --accent-callout-body: rgba(49, 46, 129, 0.85);
+  --accent-glow: rgba(99, 102, 241, 0.1);
+  --selection-bg: rgba(99, 102, 241, 0.2);
+  --selection-text: #4338ca;
+
+  --emerald: #10b981;
+  --amber: #f59e0b;
+  --amber-soft: rgba(254, 243, 199, 0.75);
+  --amber-border: rgba(252, 211, 77, 0.75);
+  --amber-title: #78350f;
+  --amber-body: rgba(120, 53, 15, 0.85);
+  --emerald-soft: rgba(209, 250, 229, 0.7);
+  --emerald-border: rgba(110, 231, 183, 0.75);
+  --emerald-title: #064e3b;
+  --emerald-body: rgba(6, 78, 59, 0.85);
+
+  --tag-high-bg: rgba(238, 242, 255, 0.8);
+  --tag-high-border: rgba(199, 210, 254, 0.7);
+  --tag-mid-bg: rgba(244, 244, 245, 0.9);
+  --tag-mid-border: rgba(228, 228, 231, 0.7);
+  --tag-low-bg: #fafafa;
+  --tag-low-border: rgba(228, 228, 231, 0.7);
+
+  --timeline-axis-mid: #d4d4d8;
+  --timeline-dot-border: #a1a1aa;
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+
+  --container-max: 72rem;   /* 1152px */
+  --about-max: 56rem;       /* 896px */
+  --header-height: 4rem;    /* 64px */
+}
+
+/* === 5. 暗黑主题色彩体系（Zinc-950 基底，避免纯黑眩光） === */
+html.dark {
+  --bg-page: #09090b;                      /* zinc-950 */
+  --bg-surface: #18181b;                   /* zinc-900 */
+  --bg-surface-alpha: rgba(9, 9, 11, 0.8);
+  --bg-footer: rgba(9, 9, 11, 0.6);
+  --bg-muted: rgba(24, 24, 27, 0.5);       /* zinc-900/50 */
+  --bg-subtle: #27272a;                    /* zinc-800 */
+  --bg-subtle-alpha: rgba(24, 24, 27, 0.8);
+  --bg-elevated: #09090b;                  /* zinc-950 */
+  --bg-elevated-alpha: rgba(9, 9, 11, 0.7);
+  --bg-hover: rgba(39, 39, 42, 0.7);
+  --bg-hover-strong: #27272a;
+  --bg-invert: #f4f4f5;                    /* zinc-100 */
+  --text-invert: #18181b;                  /* zinc-900 */
+
+  --border-default: #27272a;               /* zinc-800 */
+  --border-subtle: rgba(39, 39, 42, 0.8);
+  --border-divider: #27272a;
+  --border-light: #27272a;
+  --border-strong: #3f3f46;                /* zinc-700 */
+
+  --text-primary: #f4f4f5;                 /* zinc-100 */
+  --text-heading: #ffffff;
+  --text-body: #d4d4d8;                    /* zinc-300 */
+  --text-secondary: #a1a1aa;               /* zinc-400 */
+  --text-muted: #93939e;                   /* readable metadata on dark surface */
+  --text-faint: #7c7c86;                   /* subtle dark metadata */
+
+  --accent: #818cf8;                       /* indigo-400 */
+  --accent-solid: #6366f1;                 /* indigo-500 */
+  --accent-text: #a5b4fc;                  /* indigo-300 */
+  --accent-soft: rgba(99, 102, 241, 0.15);
+  --accent-soft-alpha: rgba(99, 102, 241, 0.1);
+  --accent-border: rgba(99, 102, 241, 0.7);
+  --accent-callout-border: rgba(99, 102, 241, 0.3);
+  --accent-callout-title: #c7d2fe;
+  --accent-callout-body: rgba(165, 180, 252, 0.9);
+  --accent-glow: rgba(99, 102, 241, 0.15);
+  --selection-bg: rgba(99, 102, 241, 0.25);
+  --selection-text: #a5b4fc;
+
+  --emerald: #34d399;
+  --amber-soft: rgba(245, 158, 11, 0.12);
+  --amber-border: rgba(245, 158, 11, 0.3);
+  --amber-title: #fde68a;
+  --amber-body: rgba(253, 230, 138, 0.88);
+  --emerald-soft: rgba(16, 185, 129, 0.12);
+  --emerald-border: rgba(16, 185, 129, 0.3);
+  --emerald-title: #a7f3d0;
+  --emerald-body: rgba(167, 243, 208, 0.88);
+
+  --tag-high-bg: rgba(99, 102, 241, 0.15);
+  --tag-high-border: rgba(99, 102, 241, 0.3);
+  --tag-mid-bg: #27272a;
+  --tag-mid-border: #3f3f46;
+  --tag-low-bg: #09090b;
+  --tag-low-border: #27272a;
+
+  --timeline-axis-mid: #3f3f46;
+  --timeline-dot-border: #52525b;
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.35), 0 2px 4px -2px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.45), 0 4px 6px -4px rgba(0, 0, 0, 0.3);
+  --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+}
+
+/* === 6. 字级阶梯工具类 === */
+.t-display { font-size: var(--text-display); line-height: var(--leading-display); letter-spacing: var(--tracking-display); }
+.t-h1      { font-size: var(--text-h1);      line-height: var(--leading-h1);      letter-spacing: var(--tracking-h1); }
+.t-h2      { font-size: var(--text-h2);      line-height: var(--leading-h2);      letter-spacing: var(--tracking-h2); }
+.t-h3      { font-size: var(--text-h3);      line-height: var(--leading-h3);      letter-spacing: var(--tracking-h3); }
+.t-h4      { font-size: var(--text-h4);      line-height: var(--leading-h4);      letter-spacing: var(--tracking-h4); }
+.t-lead    { font-size: var(--text-lead);    line-height: var(--leading-lead);    letter-spacing: var(--tracking-lead); }
+.t-base    { font-size: var(--text-base);    line-height: var(--leading-base);    letter-spacing: var(--tracking-base); }
+.t-sm      { font-size: var(--text-sm);      line-height: var(--leading-sm);      letter-spacing: var(--tracking-sm); }
+.t-caption { font-size: var(--text-caption); line-height: var(--leading-caption); letter-spacing: var(--tracking-caption); }
+.t-micro   { font-size: var(--text-micro);   line-height: var(--leading-micro);   letter-spacing: var(--tracking-micro); }
+
+@media (max-width: 640px) {
+  .t-display { font-size: calc(var(--text-display) * 0.72); }
+  .t-h1      { font-size: calc(var(--text-h1) * 0.78); }
+  .t-h2      { font-size: calc(var(--text-h2) * 0.85); }
+}
+
+.tabular-nums-strict {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono {
+  font-family: var(--font-ui-mono);
+}

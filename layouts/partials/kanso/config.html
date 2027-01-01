@@ -1,0 +1,256 @@
+{{- /* =========================================================================
+     Kanso Resolved Configuration (cached once per build & language)
+     Structured params.yml / hugo.toml groups take priority; legacy flat keys
+     remain supported for backward compatibility.
+       header:       showRSS / showSearch / showThemeToggle
+       home:         categoryFilterLimit
+       sidebar:      categoryLimit / tagLimit / recommendedLimit / recentLimit /
+                     showQuote / home[] / article[]
+       article:      showReadingTime / showWordCount / showUpdated / relatedCount /
+                     focusMode / backToTop / defaultCoverFallback / staleNotice
+       toc:          enable / startLevel / endLevel / mobile
+       search:       enable / fullText / fuzzy / categoryFilter / categoryFilterLimit /
+                     maxResults / recentLimit / contentLength / shardSize / worker
+       archives:     eagerYears
+       externalLink: enable / allowUserToggle / newTab / whitelist
+       i18n:         enable / showToggle / defaultLanguage / autoDetect / togglePosition
+       performance:  inlineCSS / webFonts / deferAdsense / preconnectOrigins
+       adsense:      enable / client / sidebar / sidebarSlot / footer / footerSlot /
+                     articleBottom / articleBottomSlot / inArticle / inArticleSlot
+     ========================================================================= */ -}}
+{{- $p := site.Params -}}
+{{- $header := dict -}}{{- with $p.header -}}{{- if reflect.IsMap . -}}{{- $header = . -}}{{- end -}}{{- end -}}
+{{- $home := dict -}}{{- with $p.home -}}{{- if reflect.IsMap . -}}{{- $home = . -}}{{- end -}}{{- end -}}
+{{- $sidebar := dict -}}{{- with $p.sidebar -}}{{- if reflect.IsMap . -}}{{- $sidebar = . -}}{{- end -}}{{- end -}}
+{{- $article := dict -}}{{- with $p.article -}}{{- if reflect.IsMap . -}}{{- $article = . -}}{{- end -}}{{- end -}}
+{{- $toc := dict -}}{{- with $p.toc -}}{{- if reflect.IsMap . -}}{{- $toc = . -}}{{- end -}}{{- end -}}
+{{- $search := dict -}}{{- with $p.search -}}{{- if reflect.IsMap . -}}{{- $search = . -}}{{- end -}}{{- end -}}
+
+{{- /* Header */ -}}
+{{- $showRSS := ne (partial "kanso/pick.html" (dict "sources" (slice $header $p) "key" "showrss" "default" true)).v false -}}
+{{- $showSearch := ne (partial "kanso/pick.html" (dict "sources" (slice $header $search) "key" "showsearch" "default" true)).v false -}}
+{{- if isset $search "enable" -}}{{- $showSearch = and $showSearch (ne $search.enable false) -}}{{- end -}}
+{{- $showThemeToggle := ne (partial "kanso/pick.html" (dict "sources" (slice $header) "key" "showthemetoggle" "default" true)).v false -}}
+
+{{- /* Home & Sidebar */ -}}
+{{- $catFilter := int (partial "kanso/pick.html" (dict "sources" (slice $home $p) "key" "categoryfilterlimit" "default" 6)).v -}}
+{{- if lt $catFilter 1 -}}{{- $catFilter = 6 -}}{{- end -}}
+{{- $catLimit := int (partial "kanso/pick.html" (dict "sources" (slice $sidebar) "key" "categorylimit" "default" 6)).v -}}
+{{- if lt $catLimit 1 -}}{{- $catLimit = 6 -}}{{- end -}}
+{{- $tagLimit := int (partial "kanso/pick.html" (dict "sources" (slice $sidebar) "key" "taglimit" "default" 6)).v -}}
+{{- if lt $tagLimit 1 -}}{{- $tagLimit = 6 -}}{{- end -}}
+{{- $recommendedLimit := int (partial "kanso/pick.html" (dict "sources" (slice $sidebar) "key" "recommendedlimit" "default" 5)).v -}}
+{{- if lt $recommendedLimit 1 -}}{{- $recommendedLimit = 5 -}}{{- end -}}
+{{- $recentLimit := int (partial "kanso/pick.html" (dict "sources" (slice $sidebar) "key" "recentlimit" "default" 5)).v -}}
+{{- if lt $recentLimit 1 -}}{{- $recentLimit = 5 -}}{{- end -}}
+{{- $showQuote := ne (partial "kanso/pick.html" (dict "sources" (slice $sidebar $p) "key" "showquote" "default" true)).v false -}}
+
+{{- $homeWidgets := slice "quote" "recommended" "categories" "tags" "ad" -}}
+{{- with $sidebar.home -}}{{- if reflect.IsSlice . -}}{{- $homeWidgets = . -}}{{- end -}}{{- end -}}
+{{- if not $showQuote -}}{{- $homeWidgets = complement (slice "quote") $homeWidgets -}}{{- end -}}
+
+{{- $articleWidgets := slice "toc" "recent" "categories" "tags" -}}
+{{- if eq $p.articleSidebarWidgets true -}}{{- $articleWidgets = slice "toc" "recent" "quote" "categories" "tags" "ad" -}}{{- end -}}
+{{- with $sidebar.article -}}{{- if reflect.IsSlice . -}}{{- $articleWidgets = . -}}{{- end -}}{{- end -}}
+{{- if not $showQuote -}}{{- $articleWidgets = complement (slice "quote") $articleWidgets -}}{{- end -}}
+
+{{- /* Article */ -}}
+{{- $showReadingTime := ne (partial "kanso/pick.html" (dict "sources" (slice $article $p) "key" "showreadingtime" "default" true)).v false -}}
+{{- $showWordCount := ne (partial "kanso/pick.html" (dict "sources" (slice $article $p) "key" "showwordcount" "default" true)).v false -}}
+{{- $showUpdated := ne (partial "kanso/pick.html" (dict "sources" (slice $article $p) "key" "showupdated" "default" true)).v false -}}
+{{- $relatedCount := int (partial "kanso/pick.html" (dict "sources" (slice $article $p) "key" "relatedcount" "default" 3)).v -}}
+{{- if lt $relatedCount 0 -}}{{- $relatedCount = 3 -}}{{- end -}}
+{{- $focusMode := ne (partial "kanso/pick.html" (dict "sources" (slice $article) "key" "focusmode" "default" true)).v false -}}
+{{- $backToTop := ne (partial "kanso/pick.html" (dict "sources" (slice $article) "key" "backtotop" "default" true)).v false -}}
+{{- $coverFallback := ne (partial "kanso/pick.html" (dict "sources" (slice $article $p) "key" "defaultcoverfallback" "default" true)).v false -}}
+{{- $staleMap := dict -}}
+{{- with $article.staleNotice -}}{{- if reflect.IsMap . -}}{{- $staleMap = . -}}{{- end -}}{{- end -}}
+{{- $staleNoticeEnable := ne (partial "kanso/pick.html" (dict "sources" (slice $staleMap) "key" "enable" "default" true)).v false -}}
+{{- if and (isset $article "stalenotice") (not (reflect.IsMap $article.staleNotice)) -}}
+  {{- $staleNoticeEnable = ne $article.staleNotice false -}}
+{{- end -}}
+{{- $staleNoticeDays := int (partial "kanso/pick.html" (dict "sources" (slice $staleMap) "key" "days" "default" 180)).v -}}
+{{- if lt $staleNoticeDays 1 -}}{{- $staleNoticeDays = 180 -}}{{- end -}}
+
+{{- /* TOC (H1–H5 by default) */ -}}
+{{- $tocEnable := ne $p.showTOC false -}}
+{{- if isset $toc "enable" -}}{{- $tocEnable = ne $toc.enable false -}}{{- end -}}
+{{- $tocStart := int (partial "kanso/pick.html" (dict "sources" (slice $toc) "key" "startlevel" "default" 1)).v -}}
+{{- $tocEnd := int (partial "kanso/pick.html" (dict "sources" (slice $toc) "key" "endlevel" "default" 5)).v -}}
+{{- if lt $tocStart 1 -}}{{- $tocStart = 1 -}}{{- end -}}
+{{- if gt $tocStart 6 -}}{{- $tocStart = 6 -}}{{- end -}}
+{{- if lt $tocEnd $tocStart -}}{{- $tocEnd = $tocStart -}}{{- end -}}
+{{- if gt $tocEnd 6 -}}{{- $tocEnd = 6 -}}{{- end -}}
+{{- $tocMobile := ne (partial "kanso/pick.html" (dict "sources" (slice $toc) "key" "mobile" "default" true)).v false -}}
+
+{{- /* Search */ -}}
+{{- $fullText := ne (partial "kanso/pick.html" (dict "sources" (slice $search) "key" "fulltext" "default" true)).v false -}}
+{{- $fuzzy := ne (partial "kanso/pick.html" (dict "sources" (slice $search) "key" "fuzzy" "default" true)).v false -}}
+{{- $searchCats := ne (partial "kanso/pick.html" (dict "sources" (slice $search) "key" "categoryfilter" "default" true)).v false -}}
+{{- $searchCatLimit := int (partial "kanso/pick.html" (dict "sources" (slice $search) "key" "categoryfilterlimit" "default" 5)).v -}}
+{{- if lt $searchCatLimit 1 -}}{{- $searchCatLimit = 5 -}}{{- end -}}
+{{- $maxResults := int (partial "kanso/pick.html" (dict "sources" (slice $search) "key" "maxresults" "default" 20)).v -}}
+{{- if lt $maxResults 1 -}}{{- $maxResults = 20 -}}{{- end -}}
+{{- $recentLimitSearch := int (partial "kanso/pick.html" (dict "sources" (slice $search) "key" "recentlimit" "default" 6)).v -}}
+{{- if lt $recentLimitSearch 0 -}}{{- $recentLimitSearch = 6 -}}{{- end -}}
+{{- $contentLength := int (partial "kanso/pick.html" (dict "sources" (slice $search) "key" "contentlength" "default" 6000)).v -}}
+{{- if lt $contentLength 200 -}}{{- $contentLength = 6000 -}}{{- end -}}
+{{- $shardSize := int (partial "kanso/pick.html" (dict "sources" (slice $search) "key" "shardsize" "default" 50)).v -}}
+{{- if lt $shardSize 10 -}}{{- $shardSize = 50 -}}{{- end -}}
+{{- $useWorker := ne (partial "kanso/pick.html" (dict "sources" (slice $search) "key" "worker" "default" true)).v false -}}
+
+{{- /* Archives */ -}}
+{{- $archives := dict -}}{{- with $p.archives -}}{{- if reflect.IsMap . -}}{{- $archives = . -}}{{- end -}}{{- end -}}
+{{- $archiveEagerYears := int (partial "kanso/pick.html" (dict "sources" (slice $archives) "key" "eageryears" "default" 2)).v -}}
+{{- if lt $archiveEagerYears 1 -}}{{- $archiveEagerYears = 2 -}}{{- end -}}
+
+{{- /* External Link Leave Warning */ -}}
+{{- $extMap := dict -}}{{- with $p.externalLink -}}{{- if reflect.IsMap . -}}{{- $extMap = . -}}{{- end -}}{{- end -}}
+{{- $extEnable := ne (partial "kanso/pick.html" (dict "sources" (slice $extMap) "key" "enable" "default" true)).v false -}}
+{{- if and (isset $p "externallink") (not (reflect.IsMap $p.externalLink)) -}}
+  {{- $extEnable = ne $p.externalLink false -}}
+{{- end -}}
+{{- $extAllowToggle := ne (partial "kanso/pick.html" (dict "sources" (slice $extMap) "key" "allowusertoggle" "default" true)).v false -}}
+{{- $extNewTab := ne (partial "kanso/pick.html" (dict "sources" (slice $extMap) "key" "newtab" "default" true)).v false -}}
+{{- $extWhitelist := slice -}}
+{{- with $extMap.whitelist -}}{{- if reflect.IsSlice . -}}{{- $extWhitelist = . -}}{{- end -}}{{- end -}}
+
+{{- /* i18n: Build-Time Default Language Override + Runtime Switcher */ -}}
+{{- $i18nMap := dict -}}{{- with $p.i18n -}}{{- if reflect.IsMap . -}}{{- $i18nMap = . -}}{{- end -}}{{- end -}}
+{{- $i18nEnable := ne (partial "kanso/pick.html" (dict "sources" (slice $i18nMap) "key" "enable" "default" true)).v false -}}
+{{- $i18nShowToggle := and $i18nEnable (ne (partial "kanso/pick.html" (dict "sources" (slice $i18nMap) "key" "showtoggle" "default" true)).v false) -}}
+{{- $i18nAutoDetect := eq (partial "kanso/pick.html" (dict "sources" (slice $i18nMap) "key" "autodetect" "default" false)).v true -}}
+{{- $i18nPosRaw := lower (strings.TrimSpace (printf "%v" ((partial "kanso/pick.html" (dict "sources" (slice $i18nMap) "key" "toggleposition" "default" "header")).v | default "header"))) -}}
+{{- $i18nTogglePos := cond (eq $i18nPosRaw "footer") "footer" "header" -}}
+
+{{- $hugoLangRaw := replace (lower (strings.TrimSpace (site.Language.Lang | default "en"))) "_" "-" -}}
+{{- $hugoLangNorm := $hugoLangRaw -}}
+{{- if hasPrefix $hugoLangRaw "zh" -}}
+  {{- $hugoLangNorm = "zh-cn" -}}
+{{- else if hasPrefix $hugoLangRaw "en" -}}
+  {{- $hugoLangNorm = "en" -}}
+{{- end -}}
+
+{{- $i18nDefRaw := replace (lower (strings.TrimSpace (printf "%v" ((partial "kanso/pick.html" (dict "sources" (slice $i18nMap) "key" "defaultlanguage" "default" "")).v | default "")))) "_" "-" -}}
+{{- $i18nDefaultLang := "" -}}
+{{- if and $i18nDefRaw (ne $i18nDefRaw "auto") -}}
+  {{- if hasPrefix $i18nDefRaw "zh" -}}
+    {{- $i18nDefaultLang = "zh-cn" -}}
+  {{- else if hasPrefix $i18nDefRaw "en" -}}
+    {{- $i18nDefaultLang = "en" -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $effectiveLang := $hugoLangNorm -}}
+{{- if $i18nDefaultLang -}}{{- $effectiveLang = $i18nDefaultLang -}}{{- end -}}
+{{- $isCJK := hasPrefix $effectiveLang "zh" -}}
+{{- $htmlLang := site.Language.Locale | default site.Language.Lang | default "en" -}}
+{{- if $i18nDefaultLang -}}
+  {{- $htmlLang = cond (eq $i18nDefaultLang "zh-cn") "zh-CN" "en" -}}
+{{- end -}}
+
+{{- /* Performance & LCP Optimization */ -}}
+{{- $perf := dict -}}{{- with $p.performance -}}{{- if reflect.IsMap . -}}{{- $perf = . -}}{{- end -}}{{- end -}}
+{{- $inlineCSS := ne (partial "kanso/pick.html" (dict "sources" (slice $perf) "key" "inlinecss" "default" true)).v false -}}
+{{- $webFontsRaw := (partial "kanso/pick.html" (dict "sources" (slice $perf) "key" "webfonts" "default" "async")).v -}}
+{{- $webFonts := "async" -}}
+{{- if eq $webFontsRaw false -}}{{- $webFonts = "none" -}}
+{{- else if eq (lower (printf "%v" $webFontsRaw)) "none" -}}{{- $webFonts = "none" -}}
+{{- else if eq (lower (printf "%v" $webFontsRaw)) "false" -}}{{- $webFonts = "none" -}}
+{{- else if eq (lower (printf "%v" $webFontsRaw)) "blocking" -}}{{- $webFonts = "blocking" -}}
+{{- end -}}
+{{- $deferAdsense := ne (partial "kanso/pick.html" (dict "sources" (slice $perf) "key" "deferadsense" "default" true)).v false -}}
+{{- $preconnectOrigins := slice -}}
+{{- with $perf.preconnectOrigins -}}{{- if reflect.IsSlice . -}}{{- $preconnectOrigins = . -}}{{- end -}}{{- end -}}
+
+{{- /* AdSense (Master + Per-Slot Toggles + Legacy Flat-Key Fallback) */ -}}
+{{- $adsMap := dict -}}{{- with $p.adsense -}}{{- if reflect.IsMap . -}}{{- $adsMap = . -}}{{- end -}}{{- end -}}
+{{- $adsEnable := ne (partial "kanso/pick.html" (dict "sources" (slice $adsMap) "key" "enable" "default" true)).v false -}}
+{{- $adsClient := strings.TrimSpace (printf "%v" ((partial "kanso/pick.html" (dict "sources" (slice $adsMap) "key" "client" "default" "")).v | default "")) -}}
+{{- if and (not $adsClient) $p.adsenseClient -}}
+  {{- $adsClient = strings.TrimSpace (printf "%v" $p.adsenseClient) -}}
+{{- end -}}
+{{- $adsSidebarEnable := and $adsEnable (ne (partial "kanso/pick.html" (dict "sources" (slice $adsMap) "key" "sidebar" "default" true)).v false) -}}
+{{- $adsSidebarSlot := strings.TrimSpace (printf "%v" ((partial "kanso/pick.html" (dict "sources" (slice $adsMap) "key" "sidebarslot" "default" "")).v | default "")) -}}
+{{- if and (not $adsSidebarSlot) $p.adsenseSidebarSlot -}}
+  {{- $adsSidebarSlot = strings.TrimSpace (printf "%v" $p.adsenseSidebarSlot) -}}
+{{- end -}}
+{{- $adsFooterEnable := and $adsEnable (ne (partial "kanso/pick.html" (dict "sources" (slice $adsMap) "key" "footer" "default" true)).v false) -}}
+{{- $adsFooterSlot := strings.TrimSpace (printf "%v" ((partial "kanso/pick.html" (dict "sources" (slice $adsMap) "key" "footerslot" "default" "")).v | default "")) -}}
+{{- if and (not $adsFooterSlot) $p.adsenseFooterSlot -}}
+  {{- $adsFooterSlot = strings.TrimSpace (printf "%v" $p.adsenseFooterSlot) -}}
+{{- end -}}
+{{- $adsArticleBottomEnable := and $adsEnable (ne (partial "kanso/pick.html" (dict "sources" (slice $adsMap) "key" "articlebottom" "default" true)).v false) -}}
+{{- $adsArticleBottomSlot := strings.TrimSpace (printf "%v" ((partial "kanso/pick.html" (dict "sources" (slice $adsMap) "key" "articlebottomslot" "default" "")).v | default "")) -}}
+{{- if and (not $adsArticleBottomSlot) $p.adsenseArticleBottomSlot -}}
+  {{- $adsArticleBottomSlot = strings.TrimSpace (printf "%v" $p.adsenseArticleBottomSlot) -}}
+{{- end -}}
+{{- $adsInArticleEnable := and $adsEnable (ne (partial "kanso/pick.html" (dict "sources" (slice $adsMap) "key" "inarticle" "default" true)).v false) -}}
+{{- $adsInArticleSlot := strings.TrimSpace (printf "%v" ((partial "kanso/pick.html" (dict "sources" (slice $adsMap) "key" "inarticleslot" "default" "")).v | default "")) -}}
+{{- if and (not $adsInArticleSlot) $p.adsenseInArticleSlot -}}
+  {{- $adsInArticleSlot = strings.TrimSpace (printf "%v" $p.adsenseInArticleSlot) -}}
+{{- end -}}
+
+{{- return (dict
+  "showRSS" $showRSS
+  "showSearch" $showSearch
+  "showThemeToggle" $showThemeToggle
+  "categoryFilterLimit" $catFilter
+  "sidebarCategoryLimit" $catLimit
+  "sidebarTagLimit" $tagLimit
+  "sidebarRecommendedLimit" $recommendedLimit
+  "sidebarRecentLimit" $recentLimit
+  "showQuote" $showQuote
+  "homeWidgets" $homeWidgets
+  "articleWidgets" $articleWidgets
+  "showReadingTime" $showReadingTime
+  "showWordCount" $showWordCount
+  "showUpdated" $showUpdated
+  "relatedCount" $relatedCount
+  "focusMode" $focusMode
+  "backToTop" $backToTop
+  "coverFallback" $coverFallback
+  "staleNoticeEnable" $staleNoticeEnable
+  "staleNoticeDays" $staleNoticeDays
+  "tocEnable" $tocEnable
+  "tocStart" $tocStart
+  "tocEnd" $tocEnd
+  "tocMobile" $tocMobile
+  "searchFullText" $fullText
+  "searchFuzzy" $fuzzy
+  "searchCategoryFilter" $searchCats
+  "searchCategoryLimit" $searchCatLimit
+  "searchMaxResults" $maxResults
+  "searchRecentLimit" $recentLimitSearch
+  "searchContentLength" $contentLength
+  "searchShardSize" $shardSize
+  "searchWorker" $useWorker
+  "archiveEagerYears" $archiveEagerYears
+  "externalLinkEnable" $extEnable
+  "externalLinkAllowUserToggle" $extAllowToggle
+  "externalLinkNewTab" $extNewTab
+  "externalLinkWhitelist" $extWhitelist
+  "i18nEnable" $i18nEnable
+  "i18nShowToggle" $i18nShowToggle
+  "i18nDefaultLang" $i18nDefaultLang
+  "i18nAutoDetect" $i18nAutoDetect
+  "i18nTogglePos" $i18nTogglePos
+  "hugoLangNorm" $hugoLangNorm
+  "effectiveLang" $effectiveLang
+  "htmlLang" $htmlLang
+  "isCJK" $isCJK
+  "inlineCSS" $inlineCSS
+  "webFonts" $webFonts
+  "deferAdsense" $deferAdsense
+  "preconnectOrigins" $preconnectOrigins
+  "adsenseEnable" $adsEnable
+  "adsenseClient" $adsClient
+  "adsenseSidebar" $adsSidebarEnable
+  "adsenseSidebarSlot" $adsSidebarSlot
+  "adsenseFooter" $adsFooterEnable
+  "adsenseFooterSlot" $adsFooterSlot
+  "adsenseArticleBottom" $adsArticleBottomEnable
+  "adsenseArticleBottomSlot" $adsArticleBottomSlot
+  "adsenseInArticle" $adsInArticleEnable
+  "adsenseInArticleSlot" $adsInArticleSlot
+) -}}

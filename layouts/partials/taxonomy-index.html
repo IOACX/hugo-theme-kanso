@@ -1,0 +1,78 @@
+{{- $isTags := eq .Data.Plural "tags" -}}
+{{- $terms := .Pages -}}
+<div class="kanso-page-stack">
+  <header class="kanso-page-header">
+    <div>
+      <div class="kanso-page-eyebrow t-caption font-mono">{{ upper (.Data.Plural | default "TAXONOMY") }} · INDEX</div>
+      <h1 class="kanso-page-title t-h1" data-i18n="{{ if $isTags }}taxonomy_tags_title{{ else }}taxonomy_categories_title{{ end }}">
+        {{- if $isTags -}}{{ partial "kanso/t.html" (dict "key" "taxonomy_tags_title" "default" "All Tags") }}{{- else -}}{{ partial "kanso/t.html" (dict "key" "taxonomy_categories_title" "default" "All Categories") }}{{- end -}}
+      </h1>
+      <p class="kanso-page-lead t-lead" data-i18n="{{ if $isTags }}taxonomy_tags_lead{{ else }}taxonomy_categories_lead{{ end }}" data-i18n-vars='{{ dict "Count" (len $terms) | jsonify }}'>
+        {{- if $isTags -}}
+          {{ partial "kanso/t.html" (dict "key" "taxonomy_tags_lead" "args" (dict "Count" (len $terms)) "default" (printf "Collected %d tags. Click any item to browse matching posts." (len $terms))) }}
+        {{- else -}}
+          {{ partial "kanso/t.html" (dict "key" "taxonomy_categories_lead" "args" (dict "Count" (len $terms)) "default" (printf "Collected %d categories. Click any item to browse matching posts." (len $terms))) }}
+        {{- end -}}
+      </p>
+    </div>
+  </header>
+
+  {{- if gt (len $terms) 0 }}
+    {{- if $isTags }}
+      <div class="kanso-widget" style="padding:1.5rem;">
+        <div class="kanso-tag-cloud">
+          {{- with .Data.Terms }}
+            {{- range .ByCount }}
+              {{- $tier := "tier-low" -}}
+              {{- if ge .Count 3 -}}
+                {{- $tier = "tier-high" -}}
+              {{- else if eq .Count 2 -}}
+                {{- $tier = "tier-mid" -}}
+              {{- end -}}
+              <a href="{{ .Page.RelPermalink }}" class="kanso-cloud-tag {{ $tier }}">
+                <span>#{{ .Page.LinkTitle }}</span>
+                <sup class="t-micro font-mono tabular-nums-strict">{{ .Count }}</sup>
+              </a>
+            {{- end }}
+          {{- else }}
+            {{- range $terms }}
+              {{- $cnt := len .Pages -}}
+              {{- $tier := "tier-low" -}}
+              {{- if ge $cnt 3 -}}
+                {{- $tier = "tier-high" -}}
+              {{- else if eq $cnt 2 -}}
+                {{- $tier = "tier-mid" -}}
+              {{- end -}}
+              <a href="{{ .RelPermalink }}" class="kanso-cloud-tag {{ $tier }}">
+                <span>#{{ .LinkTitle }}</span>
+                <sup class="t-micro font-mono tabular-nums-strict">{{ $cnt }}</sup>
+              </a>
+            {{- end }}
+          {{- end }}
+        </div>
+      </div>
+    {{- else }}
+      <div class="kanso-term-grid">
+        {{- with .Data.Terms }}
+          {{- range .ByCount }}
+            <a href="{{ .Page.RelPermalink }}" class="kanso-term-card">
+              <span class="t-h4" style="font-weight:600;color:var(--text-heading);">{{ .Page.LinkTitle }}</span>
+              <span class="kanso-cat-count t-caption font-mono tabular-nums-strict" data-i18n="taxonomy_category_count" data-i18n-vars='{{ dict "Count" .Count | jsonify }}'>{{ partial "kanso/t.html" (dict "key" "taxonomy_category_count" "args" (dict "Count" .Count) "default" (printf "%d posts" .Count)) }}</span>
+            </a>
+          {{- end }}
+        {{- else }}
+          {{- range $terms }}
+            <a href="{{ .RelPermalink }}" class="kanso-term-card">
+              <span class="t-h4" style="font-weight:600;color:var(--text-heading);">{{ .LinkTitle }}</span>
+              <span class="kanso-cat-count t-caption font-mono tabular-nums-strict" data-i18n="taxonomy_category_count" data-i18n-vars='{{ dict "Count" (len .Pages) | jsonify }}'>{{ partial "kanso/t.html" (dict "key" "taxonomy_category_count" "args" (dict "Count" (len .Pages)) "default" (printf "%d posts" (len .Pages))) }}</span>
+            </a>
+          {{- end }}
+        {{- end }}
+      </div>
+    {{- end }}
+  {{- else }}
+    <div class="kanso-widget" style="text-align:center;padding:2.5rem;">
+      <p class="t-sm" style="color:var(--text-muted);" data-i18n="taxonomy_empty">{{ partial "kanso/t.html" (dict "key" "taxonomy_empty" "default" "Nothing here yet.") }}</p>
+    </div>
+  {{- end }}
+</div>

@@ -1,0 +1,146 @@
+{{- /* =========================================================================
+     Kanso Archives View — Year-Sharded On-Demand Timeline Architecture
+     Generates per-year JSON shards (/archives-data/YYYY.json) via Hugo Pipes.
+     Recent years render eagerly in HTML for instant SEO; older years lazy-load
+     on demand when filtered or scrolled into view on large blogs.
+     ========================================================================= */ -}}
+{{- $cfg := partialCached "kanso/config.html" . site.Language.Lang -}}
+{{- $mainSections := site.Params.mainSections | default (slice "posts") -}}
+{{- $dateFormat := site.Params.dateFormat | default "2006-01-02" -}}
+{{- $posts := where site.RegularPages "Section" "in" $mainSections -}}
+{{- $groups := $posts.GroupByDate "2006" -}}
+{{- $eagerYears := $cfg.archiveEagerYears -}}
+{{- $lazyThreshold := 60 -}}
+{{- $enableLazy := gt (len $posts) $lazyThreshold -}}
+
+{{- /* Pre-build per-year JSON shards */ -}}
+{{- $yearShards := dict -}}
+{{- range $groups -}}
+  {{- $items := slice -}}
+  {{- range .Pages -}}
+    {{- $firstCat := "" -}}
+    {{- with .Params.categories -}}
+      {{- if reflect.IsSlice . -}}
+        {{- if gt (len .) 0 -}}{{- $firstCat = printf "%v" (index . 0) -}}{{- end -}}
+      {{- else -}}
+        {{- $firstCat = printf "%v" . -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $excerpt := .Description | default (.Summary | plainify) | replaceRE `\s*\{[^{}]*\.wp-block-heading[^{}]*\}` "" | replaceRE `\s+` " " | strings.TrimSpace | truncate 140 -}}
+    {{- $items = $items | append (dict
+      "title" .Title
+      "url" .RelPermalink
+      "date" (.Date.Format $dateFormat)
+      "isoDate" (.Date.Format "2006-01-02")
+      "category" $firstCat
+      "readingTime" .ReadingTime
+      "excerpt" $excerpt
+    ) -}}
+  {{- end -}}
+  {{- $res := ($items | jsonify) | resources.FromString (printf "archives-data/%s.json" .Key) | fingerprint -}}
+  {{- $yearShards = merge $yearShards (dict .Key $res.RelPermalink) -}}
+{{- end -}}
+
+<section class="kanso-page-stack" aria-label="{{ partial "kanso/t.html" (dict "key" "archives_aria" "default" "Post Archives") }}" data-i18n-aria="archives_aria" data-archives-root data-show-reading-time="{{ if $cfg.showReadingTime }}true{{ else }}false{{ end }}">
+  <!-- Header + Stats -->
+  <header class="kanso-page-header has-stats">
+    <div>
+      <div class="kanso-page-eyebrow t-caption font-mono">ARCHIVES · TIMELINE</div>
+      <h1 class="kanso-page-title t-h1"{{ if not .Title }} data-i18n="archives_title"{{ end }}>{{ .Title | default (partial "kanso/t.html" (dict "key" "archives_title" "default" "Archives")) }}</h1>
+      {{- with .Description }}
+        <p class="kanso-page-lead t-lead">{{ . }}</p>
+      {{- end }}
+    </div>
+
+    <div class="kanso-archive-stats tabular-nums-strict">
+      <div class="kanso-archive-stat-box">
+        <div class="kanso-archive-stat-val t-h4">{{ len $posts }}</div>
+        <div class="kanso-archive-stat-lbl t-micro" data-i18n="archives_stat_posts">{{ partial "kanso/t.html" (dict "key" "archives_stat_posts" "default" "Total Posts") }}</div>
+      </div>
+      <div class="kanso-archive-stat-box">
+        <div class="kanso-archive-stat-val t-h4">{{ len $groups }}</div>
+        <div class="kanso-archive-stat-lbl t-micro" data-i18n="archives_stat_years">{{ partial "kanso/t.html" (dict "key" "archives_stat_years" "default" "Years") }}</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Year Filter Pills (with Per-Year JSON Shard Links) -->
+  <div class="kanso-year-filters" data-archive-filters>
+    <button type="button" data-year-filter="all" class="kanso-year-pill t-caption tabular-nums-strict is-active" data-i18n="archives_all_years" data-i18n-vars='{{ dict "Count" (len $posts) | jsonify }}'>
+      {{ partial "kanso/t.html" (dict "key" "archives_all_years" "args" (dict "Count" (len $posts)) "default" (printf "All Years (%d)" (len $posts))) }}
+    </button>
+    {{- range $groups }}
+      <button type="button" data-year-filter="{{ .Key }}" data-year-shard="{{ index $yearShards .Key }}" class="kanso-year-pill t-caption tabular-nums-strict" data-i18n="archives_year_label" data-i18n-vars='{{ dict "Year" .Key "Count" (len .Pages) | jsonify }}'>
+        {{ partial "kanso/t.html" (dict "key" "archives_year_label" "args" (dict "Year" .Key "Count" (len .Pages)) "default" (printf "%s (%d)" .Key (len .Pages))) }}
+      </button>
+    {{- end }}
+  </div>
+
+  <!-- Vertical Visual Timeline (Eager Recent Years + On-Demand Older Year Shards) -->
+  <div class="kanso-timeline">
+    {{- range $gIdx, $group := $groups }}
+      {{- $isLazy := and $enableLazy (ge $gIdx $eagerYears) -}}
+      <div
+        id="year-{{ $group.Key }}"
+        class="kanso-timeline-year"
+        data-archive-year="{{ $group.Key }}"
+        data-year-shard="{{ index $yearShards $group.Key }}"
+        data-loaded="{{ if $isLazy }}false{{ else }}true{{ end }}"
+      >
+        <div class="kanso-timeline-axis" aria-hidden="true"></div>
+
+        <!-- Year Milestone Node -->
+        <div class="kanso-timeline-year-head">
+          <span class="kanso-timeline-year-node" aria-hidden="true">
+            <span class="kanso-timeline-year-dot"></span>
+          </span>
+          <h2 class="kanso-timeline-year-num t-h2 font-mono tabular-nums-strict">{{ $group.Key }}</h2>
+          <span class="kanso-timeline-year-count t-micro font-mono tabular-nums-strict" data-i18n="archives_year_count" data-i18n-vars='{{ dict "Count" (len $group.Pages) | jsonify }}'>{{ partial "kanso/t.html" (dict "key" "archives_year_count" "args" (dict "Count" (len $group.Pages)) "default" (printf "%d posts" (len $group.Pages))) }}</span>
+        </div>
+
+        <!-- Timeline Post Nodes -->
+        <div class="kanso-timeline-items" data-archive-items>
+          {{- if $isLazy }}
+            <button type="button" class="kanso-archive-load-btn t-sm" data-load-year="{{ $group.Key }}" data-i18n="archives_load_year" data-i18n-vars='{{ dict "Year" $group.Key "Count" (len $group.Pages) | jsonify }}'>
+              {{ partial "kanso/t.html" (dict "key" "archives_load_year" "args" (dict "Year" $group.Key "Count" (len $group.Pages)) "default" (printf "Load %s archive (%d posts)" $group.Key (len $group.Pages))) }}
+            </button>
+          {{- else }}
+            {{- range $group.Pages }}
+              {{- $firstCat := "" -}}
+              {{- with .Params.categories -}}
+                {{- if reflect.IsSlice . -}}
+                  {{- if gt (len .) 0 -}}{{- $firstCat = printf "%v" (index . 0) -}}{{- end -}}
+                {{- else -}}
+                  {{- $firstCat = printf "%v" . -}}
+                {{- end -}}
+              {{- end -}}
+              {{- $excerpt := .Description | default (.Summary | plainify) | replaceRE `\s*\{[^{}]*\.wp-block-heading[^{}]*\}` "" | replaceRE `\s+` " " | strings.TrimSpace | truncate 140 -}}
+              <div class="kanso-timeline-item">
+                <span class="kanso-timeline-dot" aria-hidden="true"></span>
+                <a href="{{ .RelPermalink }}" class="kanso-timeline-card">
+                  <div class="kanso-timeline-card-meta">
+                    <div class="kanso-timeline-card-left">
+                      <time class="kanso-date-chip font-mono t-caption tabular-nums-strict" datetime="{{ .Date.Format "2006-01-02" }}">
+                        {{ .Date.Format $dateFormat }}
+                      </time>
+                      {{- with $firstCat }}
+                        <span class="kanso-cat-badge t-micro">{{ . }}</span>
+                      {{- end }}
+                    </div>
+                    {{- if $cfg.showReadingTime }}
+                      <span class="t-micro tabular-nums-strict" style="color:var(--text-faint);" data-i18n="reading_time_full" data-i18n-vars='{{ dict "Count" .ReadingTime | jsonify }}'>{{ partial "kanso/t.html" (dict "key" "reading_time_full" "args" (dict "Count" .ReadingTime) "default" (printf "~%d min read" .ReadingTime)) }}</span>
+                    {{- end }}
+                  </div>
+                  <div class="kanso-timeline-card-title t-h4">{{ .Title }}</div>
+                  {{- with $excerpt }}
+                    <p class="kanso-timeline-card-excerpt t-sm">{{ . }}</p>
+                  {{- end }}
+                </a>
+              </div>
+            {{- end }}
+          {{- end }}
+        </div>
+      </div>
+    {{- end }}
+  </div>
+</section>

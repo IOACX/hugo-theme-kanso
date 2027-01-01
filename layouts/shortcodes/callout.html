@@ -1,0 +1,22 @@
+{{- $type := lower (.Get "type" | default "info") -}}
+{{- $title := .Get "title" | default "" -}}
+{{- $icon := "i" -}}
+{{- $cls := "" -}}
+{{- if eq $type "warning" -}}
+  {{- $icon = "!" -}}
+  {{- $cls = " is-warning" -}}
+{{- else if eq $type "tip" -}}
+  {{- $icon = "✓" -}}
+  {{- $cls = " is-tip" -}}
+{{- end -}}
+<div class="kanso-callout{{ $cls }}" role="note">
+  <div class="kanso-callout-icon t-micro" aria-hidden="true">{{ $icon }}</div>
+  <div class="kanso-callout-body">
+    {{- with $title }}
+      <div class="kanso-callout-title t-sm">{{ . }}</div>
+    {{- end }}
+    <div class="kanso-callout-content t-sm">
+      {{ .Inner | markdownify }}
+    </div>
+  </div>
+</div>

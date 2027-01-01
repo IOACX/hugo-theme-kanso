@@ -1,0 +1,271 @@
+{{- /* =========================================================================
+     Kanso SEO Meta Partial: TDK, Canonical, Robots, Open Graph, Twitter, LCP
+     ========================================================================= */ -}}
+{{- $cfg := partialCached "kanso/config.html" . site.Language.Lang -}}
+{{- $subtitle := "" -}}
+{{- with site.Params.subtitle -}}
+  {{- if reflect.IsMap . -}}{{- $subtitle = .text | default "" -}}{{- else if eq (printf "%T" .) "string" -}}{{- $subtitle = . -}}{{- end -}}
+{{- end -}}
+
+{{- /* 1. Title (TDK - T): Smart fallback for archives / friends / about / taxonomies without frontmatter title */ -}}
+{{- $layout := lower (.Layout | default "") -}}
+{{- $section := lower (.Section | default "") -}}
+{{- $type := lower (.Type | default "") -}}
+{{- $resolvedTitle := strings.TrimSpace (.Title | default "") -}}
+{{- $resolvedTitleLower := lower $resolvedTitle -}}
+{{- if or (eq $layout "archives") (eq $section "archives") (eq $type "archives") -}}
+  {{- if or (not $resolvedTitle) (eq $resolvedTitleLower "archives") -}}
+    {{- $resolvedTitle = partial "kanso/t.html" (dict "key" "archives_title" "default" "Archives") -}}
+  {{- end -}}
+{{- else if or (eq $layout "friends") (eq $layout "links") (eq $section "friends") -}}
+  {{- if not $resolvedTitle -}}
+    {{- $resolvedTitle = partial "kanso/t.html" (dict "key" "friends_title" "default" "Friends") -}}
+  {{- end -}}
+{{- else if or (eq $layout "about") (eq $section "about") -}}
+  {{- if not $resolvedTitle -}}
+    {{- $resolvedTitle = partial "kanso/t.html" (dict "key" "nav_about" "default" "About") -}}
+  {{- end -}}
+{{- else if eq .Kind "taxonomy" -}}
+  {{- if eq .Data.Plural "tags" -}}
+    {{- if or (not $resolvedTitle) (eq $resolvedTitleLower "tags") -}}
+      {{- $resolvedTitle = partial "kanso/t.html" (dict "key" "taxonomy_tags_title" "default" "All Tags") -}}
+    {{- end -}}
+  {{- else if eq .Data.Plural "categories" -}}
+    {{- if or (not $resolvedTitle) (eq $resolvedTitleLower "categories") -}}
+      {{- $resolvedTitle = partial "kanso/t.html" (dict "key" "taxonomy_categories_title" "default" "All Categories") -}}
+    {{- end -}}
+  {{- else if not $resolvedTitle -}}
+    {{- $resolvedTitle = partial "kanso/t.html" (dict "key" "taxonomy_categories_title" "default" "All Categories") -}}
+  {{- end -}}
+{{- else if and (eq .Kind "section") (eq $section "posts") -}}
+  {{- if or (not $resolvedTitle) (eq $resolvedTitleLower "posts") -}}
+    {{- $resolvedTitle = partial "kanso/t.html" (dict "key" "filter_all_posts" "default" "All Posts") -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $pageTitle := site.Title -}}
+{{- if .IsHome -}}
+  {{- if $subtitle -}}
+    {{- $pageTitle = printf "%s - %s" site.Title $subtitle -}}
+  {{- end -}}
+{{- else if eq .Kind "404" -}}
+  {{- $pageTitle = printf "%s (404) - %s" (partial "kanso/t.html" (dict "key" "not_found_short" "default" "Page Not Found")) site.Title -}}
+{{- else if eq .Kind "term" -}}
+  {{- if eq .Data.Singular "category" -}}
+    {{- $pageTitle = printf "%s%s - %s" (partial "kanso/t.html" (dict "key" "term_category_prefix" "default" "Category: ")) (.LinkTitle | default $resolvedTitle) site.Title -}}
+  {{- else if eq .Data.Singular "tag" -}}
+    {{- $pageTitle = printf "%s%s - %s" (partial "kanso/t.html" (dict "key" "term_tag_prefix" "default" "Tag: #")) (.LinkTitle | default $resolvedTitle) site.Title -}}
+  {{- else if $resolvedTitle -}}
+    {{- $pageTitle = printf "%s - %s" $resolvedTitle site.Title -}}
+  {{- end -}}
+{{- else if $resolvedTitle -}}
+  {{- $pageTitle = printf "%s - %s" $resolvedTitle site.Title -}}
+{{- end -}}
+<title>{{ $pageTitle }}</title>
+
+{{- /* 2. Description (TDK - D) */ -}}
+{{- $seoDesc := "" -}}
+{{- if reflect.IsMap site.Params.seo -}}
+  {{- with site.Params.seo.description -}}
+    {{- if eq (printf "%T" .) "string" -}}{{- $seoDesc = . -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $siteDesc := $seoDesc | default site.Params.description | default $subtitle | default site.Title -}}
+{{- $rawDesc := "" -}}
+{{- if .IsHome -}}
+  {{- $rawDesc = $siteDesc -}}
+{{- else if .Description -}}
+  {{- $rawDesc = .Description -}}
+{{- else if and .IsPage .Params.excerpt -}}
+  {{- $rawDesc = printf "%v" .Params.excerpt -}}
+{{- else if .IsPage -}}
+  {{- $rawDesc = .Summary | plainify -}}
+{{- else if eq .Kind "term" -}}
+  {{- $rawDesc = partial "kanso/t.html" (dict "key" "seo_desc_term" "args" (dict "Site" site.Title "Term" (.LinkTitle | default .Title) "Count" (len .Pages)) "default" (printf "%s archive for “%s” (%d posts)." site.Title (.LinkTitle | default .Title) (len .Pages))) -}}
+{{- else if eq .Kind "taxonomy" -}}
+  {{- if eq .Data.Plural "tags" -}}
+    {{- $rawDesc = partial "kanso/t.html" (dict "key" "seo_desc_tags" "args" (dict "Site" site.Title "Count" (len .Pages)) "default" (printf "All post tags on %s (%d tags)." site.Title (len .Pages))) -}}
+  {{- else -}}
+    {{- $rawDesc = partial "kanso/t.html" (dict "key" "seo_desc_categories" "args" (dict "Site" site.Title "Count" (len .Pages)) "default" (printf "All post categories on %s (%d categories)." site.Title (len .Pages))) -}}
+  {{- end -}}
+{{- else if or (eq $layout "archives") (eq $section "archives") (eq $type "archives") -}}
+  {{- $rawDesc = partial "kanso/t.html" (dict "key" "seo_desc_archives" "args" (dict "Site" site.Title) "default" (printf "Chronological post archive timeline on %s." site.Title)) -}}
+{{- else if and (eq .Kind "section") (eq $section "posts") -}}
+  {{- $rawDesc = partial "kanso/t.html" (dict "key" "seo_desc_posts" "args" (dict "Site" site.Title "Count" (len .Pages)) "default" (printf "All posts on %s (%d posts)." site.Title (len .Pages))) -}}
+{{- else -}}
+  {{- $rawDesc = $siteDesc -}}
+{{- end -}}
+{{- $desc := $rawDesc | plainify | replaceRE `\s*\{[^{}]*\.wp-block-heading[^{}]*\}` "" | replaceRE "\\s+" " " | strings.TrimSpace | truncate 155 -}}
+{{- with $desc }}
+<meta name="description" content="{{ . }}" />
+{{- end }}
+
+{{- /* 3. Keywords (TDK - K) */ -}}
+{{- $kwList := slice -}}
+{{- with .Params.keywords -}}
+  {{- if reflect.IsSlice . -}}{{- $kwList = . -}}{{- else -}}{{- $kwList = slice (printf "%v" .) -}}{{- end -}}
+{{- else -}}
+  {{- with .Params.categories -}}
+    {{- if reflect.IsSlice . -}}{{- $kwList = $kwList | append . -}}{{- else -}}{{- $kwList = $kwList | append (printf "%v" .) -}}{{- end -}}
+  {{- end -}}
+  {{- with .Params.tags -}}
+    {{- if reflect.IsSlice . -}}{{- $kwList = $kwList | append . -}}{{- else -}}{{- $kwList = $kwList | append (printf "%v" .) -}}{{- end -}}
+  {{- end -}}
+  {{- if and (eq (len $kwList) 0) site.Params.keywords -}}
+    {{- if reflect.IsSlice site.Params.keywords -}}{{- $kwList = site.Params.keywords -}}{{- else -}}{{- $kwList = slice (printf "%v" site.Params.keywords) -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if gt (len $kwList) 0 }}
+<meta name="keywords" content="{{ delimit ($kwList | uniq) ", " }}" />
+{{- end }}
+
+{{- /* 4. Canonical & Robots Rules */ -}}
+{{- $canonical := .Params.canonicalURL | default .Permalink -}}
+{{- if ne .Kind "404" }}
+<link rel="canonical" href="{{ $canonical }}" />
+{{- end }}
+
+{{- $noindex := or (eq .Kind "404") (.Params.noindex | default false) -}}
+{{- if and (not $noindex) (reflect.IsMap site.Params.seo) -}}
+  {{- if and site.Params.seo.noindexTaxonomies (or (eq .Kind "taxonomy") (eq .Kind "term")) -}}
+    {{- $noindex = true -}}
+  {{- end -}}
+{{- end -}}
+{{- if $noindex }}
+<meta name="robots" content="noindex, nofollow" />
+{{- else }}
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+{{- end }}
+
+{{- /* 5. Author Meta */ -}}
+{{- $authorName := "" -}}
+{{- if .Params.author -}}
+  {{- $authorName = printf "%v" .Params.author -}}
+{{- else if reflect.IsMap site.Params.author -}}
+  {{- $authorName = site.Params.author.name | default "" -}}
+{{- else if site.Params.author -}}
+  {{- $authorName = printf "%v" site.Params.author -}}
+{{- end -}}
+{{- with $authorName }}
+<meta name="author" content="{{ . }}" />
+{{- end }}
+
+{{- /* 6. Open Graph & Twitter Card */ -}}
+{{- $ogImage := "" -}}
+{{- with .Params.cover -}}
+  {{- if reflect.IsMap . -}}{{- $ogImage = .image | default "" -}}{{- else if eq (printf "%T" .) "string" -}}{{- $ogImage = . -}}{{- end -}}
+{{- else -}}
+  {{- with .Params.image -}}
+    {{- if eq (printf "%T" .) "string" -}}{{- $ogImage = . -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $pageCover := $ogImage -}}
+{{- if not $ogImage -}}
+  {{- $fallbackImg := site.Params.defaultOGImage | default site.Params.banner | default site.Params.cover | default "" -}}
+  {{- if eq (printf "%T" $fallbackImg) "string" -}}{{- $ogImage = $fallbackImg -}}{{- end -}}
+{{- end -}}
+
+{{- $mainSections := site.Params.mainSections | default (slice "posts") -}}
+{{- $isArticle := and .IsPage (in $mainSections .Section) -}}
+{{- $locale := $cfg.htmlLang -}}
+{{- $ogLocale := replace $locale "-" "_" -}}
+{{- $ogLocaleParts := split $ogLocale "_" -}}
+{{- if eq (len $ogLocaleParts) 2 -}}
+  {{- $ogLocale = printf "%s_%s" (lower (index $ogLocaleParts 0)) (upper (index $ogLocaleParts 1)) -}}
+{{- end -}}
+
+<meta property="og:site_name" content="{{ site.Title }}" />
+<meta property="og:locale" content="{{ $ogLocale }}" />
+<meta property="og:type" content="{{ if $isArticle }}article{{ else }}website{{ end }}" />
+<meta property="og:title" content="{{ if .IsHome }}{{ $pageTitle }}{{ else }}{{ $resolvedTitle | default $pageTitle }}{{ end }}" />
+{{- with $desc }}
+<meta property="og:description" content="{{ . }}" />
+{{- end }}
+<meta property="og:url" content="{{ $canonical }}" />
+{{- with $ogImage }}
+<meta property="og:image" content="{{ . | absURL }}" />
+{{- end }}
+
+{{- if $isArticle }}
+  {{- if not .Date.IsZero }}
+<meta property="article:published_time" content="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}" />
+  {{- end }}
+  {{- if not .Lastmod.IsZero }}
+<meta property="article:modified_time" content="{{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" }}" />
+  {{- end }}
+  {{- with $authorName }}
+<meta property="article:author" content="{{ . }}" />
+  {{- end }}
+  {{- range first 1 (.GetTerms "categories") }}
+<meta property="article:section" content="{{ .LinkTitle }}" />
+  {{- end }}
+  {{- range (.GetTerms "tags") }}
+<meta property="article:tag" content="{{ .LinkTitle }}" />
+  {{- end }}
+{{- end }}
+
+<meta name="twitter:card" content="{{ if $ogImage }}summary_large_image{{ else }}summary{{ end }}" />
+<meta name="twitter:title" content="{{ if .IsHome }}{{ $pageTitle }}{{ else }}{{ $resolvedTitle | default $pageTitle }}{{ end }}" />
+{{- with $desc }}
+<meta name="twitter:description" content="{{ . }}" />
+{{- end }}
+{{- with $ogImage }}
+<meta name="twitter:image" content="{{ . | absURL }}" />
+{{- end }}
+
+{{- /* 7. LCP Hero Image Preload & Remote CDN Preconnect (Articles, Homepage & Term Lists) */ -}}
+{{- $lcpSrc := "" -}}
+{{- $lcpPage := . -}}
+{{- $lcpSizes := "(max-width: 1024px) 100vw, 760px" -}}
+{{- if and $isArticle $pageCover -}}
+  {{- $lcpSrc = $pageCover -}}
+{{- else if or .IsHome (eq .Kind "term") (eq .Kind "section") -}}
+  {{- $lcpCandidates := .Pages -}}
+  {{- if .IsHome -}}
+    {{- $lcpCandidates = where site.RegularPages "Section" "in" $mainSections -}}
+    {{- if eq (len $lcpCandidates) 0 -}}{{- $lcpCandidates = site.RegularPages -}}{{- end -}}
+  {{- end -}}
+  {{- if gt (len $lcpCandidates) 0 -}}
+    {{- $firstPost := index $lcpCandidates 0 -}}
+    {{- $lcpPage = $firstPost -}}
+    {{- $lcpSizes = "(max-width: 640px) 100vw, 320px" -}}
+    {{- with $firstPost.Params.cover -}}
+      {{- if reflect.IsMap . -}}{{- $lcpSrc = .image | default "" -}}{{- else if eq (printf "%T" .) "string" -}}{{- $lcpSrc = . -}}{{- end -}}
+    {{- else -}}
+      {{- with $firstPost.Params.image -}}
+        {{- if eq (printf "%T" .) "string" -}}{{- $lcpSrc = . -}}{{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- with $lcpSrc -}}
+  {{- $isRemoteLCP := or (hasPrefix . "http://") (hasPrefix . "https://") (hasPrefix . "//") -}}
+  {{- if $isRemoteLCP -}}
+    {{- $parsed := urls.Parse . -}}
+    {{- if and $parsed.Scheme $parsed.Host }}
+<link rel="preconnect" href="{{ $parsed.Scheme }}://{{ $parsed.Host }}" crossorigin />
+<link rel="dns-prefetch" href="//{{ $parsed.Host }}" />
+    {{- end }}
+<link rel="preload" as="image" href="{{ . | safeURL }}" fetchpriority="high" />
+  {{- else -}}
+    {{- $lcpRes := false -}}
+    {{- with $lcpPage.Resources.GetMatch . -}}{{- $lcpRes = . -}}{{- end -}}
+    {{- if not $lcpRes -}}{{- with resources.Get (strings.TrimPrefix "/" .) -}}{{- $lcpRes = . -}}{{- end -}}{{- end -}}
+    {{- if and $lcpRes (in (slice ".jpg" ".jpeg" ".png" ".tif" ".tiff" ".bmp" ".webp") (lower (path.Ext $lcpRes.Name))) -}}
+      {{- $lcpSrcset := slice -}}
+      {{- range (slice 360 640 960 1200) -}}
+        {{- if ge $lcpRes.Width . -}}
+          {{- $r := $lcpRes.Resize (printf "%dx webp q80" .) -}}
+          {{- $lcpSrcset = $lcpSrcset | append (printf "%s %dw" $r.RelPermalink .) -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if gt (len $lcpSrcset) 0 }}
+<link rel="preload" as="image" type="image/webp" imagesrcset="{{ delimit $lcpSrcset ", " }}" imagesizes="{{ $lcpSizes }}" fetchpriority="high" />
+      {{- else }}
+<link rel="preload" as="image" href="{{ ($lcpRes.Resize (printf "%dx webp q80" $lcpRes.Width)).RelPermalink }}" fetchpriority="high" />
+      {{- end -}}
+    {{- else }}
+<link rel="preload" as="image" href="{{ . | relURL }}" fetchpriority="high" />
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

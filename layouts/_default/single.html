@@ -1,0 +1,290 @@
+{{ define "main" }}
+{{- $mainSections := site.Params.mainSections | default (slice "posts") -}}
+{{- $baseName := "" -}}
+{{- with .File -}}{{- $baseName = lower .ContentBaseName -}}{{- end -}}
+{{- $slug := lower (.Slug | default "") -}}
+{{- $layout := lower (.Layout | default "") -}}
+
+{{- $isFriends := or (eq $layout "friends") (eq $layout "links") (eq $slug "friends") (eq $baseName "friends") (eq $baseName "links") -}}
+{{- $isAbout := or (eq $layout "about") (eq $slug "about") (eq $baseName "about") -}}
+{{- $isMainPost := in $mainSections .Section -}}
+
+{{- if $isFriends -}}
+  {{ partial "friends-view.html" . }}
+{{- else if $isAbout -}}
+  {{ partial "about-view.html" . }}
+{{- else -}}
+  {{- $dateFormat := site.Params.dateFormat | default "2006-01-02" -}}
+  {{- $catTerms := .GetTerms "categories" -}}
+  {{- $tagTerms := .GetTerms "tags" -}}
+  {{- $cover := "" -}}
+  {{- with .Params.cover -}}
+    {{- if reflect.IsMap . -}}
+      {{- $cover = .image | default "" -}}
+    {{- else if eq (printf "%T" .) "string" -}}
+      {{- $cover = . -}}
+    {{- end -}}
+  {{- else -}}
+    {{- with .Params.image -}}
+      {{- if eq (printf "%T" .) "string" -}}{{- $cover = . -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $coverCaption := .Params.coverCaption | default (partial "kanso/t.html" (dict "key" "cover_caption_default" "args" (dict "Title" .Title) "default" (printf "%s — Click to zoom" .Title))) -}}
+
+  {{- $cfg := partialCached "kanso/config.html" . site.Language.Lang -}}
+  {{- /* Configurable TOC (default H1–H5, see params toc.startLevel / toc.endLevel) */ -}}
+  {{- $tocStart := $cfg.tocStart -}}
+  {{- $tocEnd := $cfg.tocEnd -}}
+  {{- $headingRE := printf "<h[%d-%d][^>]*>" $tocStart $tocEnd -}}
+  {{- $hasHeadings := gt (len (findRE $headingRE .Content)) 0 -}}
+  {{- $hasTOC := and $cfg.tocEnable (ne .Params.toc false) $hasHeadings -}}
+
+  {{- $showReadingTime := $cfg.showReadingTime -}}
+  {{- $showWordCount := $cfg.showWordCount -}}
+  {{- /* Article sidebar widgets (default: toc · categories · tags) */ -}}
+  {{- $articleWidgets := $cfg.articleWidgets -}}
+  {{- $otherWidgets := complement (slice "toc") $articleWidgets -}}
+  {{- $hasSidebar := or (and $hasTOC (in $articleWidgets "toc")) (gt (len $otherWidgets) 0) -}}
+  {{- $showFocus := and $cfg.focusMode $hasSidebar -}}
+  {{- /* Show both published date and lastmod whenever lastmod falls on a different day */ -}}
+  {{- $showUpdated := and $cfg.showUpdated (not .Lastmod.IsZero) (not .Date.IsZero) (ne (.Lastmod.Format $dateFormat) (.Date.Format $dateFormat)) -}}
+
+  <!-- Semantic Ordered Breadcrumb -->
+  <nav class="kanso-breadcrumb t-caption" aria-label="{{ partial "kanso/t.html" (dict "key" "breadcrumb_aria" "default" "Breadcrumb") }}" data-i18n-aria="breadcrumb_aria">
+    <ol>
+      <li><a href="{{ "" | relLangURL }}" data-i18n="nav_home">{{ partial "kanso/t.html" (dict "key" "nav_home" "default" "Home") }}</a></li>
+      {{- with $catTerms }}
+        {{- with index . 0 }}
+          <li aria-hidden="true">/</li>
+          <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>
+        {{- end }}
+      {{- end }}
+      <li aria-hidden="true">/</li>
+      <li class="kanso-breadcrumb-current" aria-current="page"{{ if $isMainPost }} data-i18n="breadcrumb_reading"{{ end }}>{{ if $isMainPost }}{{ partial "kanso/t.html" (dict "key" "breadcrumb_reading" "default" "Reading") }}{{ else }}{{ .Title }}{{ end }}</li>
+    </ol>
+  </nav>
+
+  <div class="kanso-grid-12 kanso-article-grid{{ if not $hasSidebar }} is-no-sidebar{{ end }}">
+    <!-- Main Article Column (720–800px optimal reading width) -->
+    <article class="kanso-col-main kanso-article-card">
+      <header class="kanso-article-header">
+        <div class="kanso-article-meta-row">
+          {{- if or $isMainPost (not .Date.IsZero) }}
+          <div class="kanso-article-meta t-caption">
+            {{- with $catTerms }}
+              {{- with index . 0 }}
+                <a href="{{ .RelPermalink }}" class="kanso-cat-badge t-caption">{{ .LinkTitle }}</a>
+              {{- end }}
+            {{- end }}
+            {{- if not .Date.IsZero }}
+              <span class="tabular-nums-strict">
+                <time datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.Format $dateFormat }}</time>
+              </span>
+            {{- end }}
+            {{- if $showUpdated }}
+              <span class="kanso-meta-sep" aria-hidden="true">·</span>
+              <span class="kanso-updated-badge tabular-nums-strict"><span data-i18n="updated_at">{{ partial "kanso/t.html" (dict "key" "updated_at" "default" "Updated") }}</span> <time datetime="{{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Lastmod.Format $dateFormat }}</time></span>
+            {{- end }}
+            {{- if and $isMainPost (or $showReadingTime $showWordCount) }}
+              <span class="kanso-meta-sep" aria-hidden="true">·</span>
+              <span class="tabular-nums-strict">
+                {{- if $showReadingTime }}<span data-i18n="reading_time_full" data-i18n-vars='{{ dict "Count" .ReadingTime | jsonify }}'>{{ partial "kanso/t.html" (dict "key" "reading_time_full" "args" (dict "Count" .ReadingTime) "default" (printf "~%d min read" .ReadingTime)) }}</span>{{ end -}}
+                {{- if and $showReadingTime $showWordCount }} · {{ end -}}
+                {{- if $showWordCount }}<span data-i18n="word_count" data-i18n-vars='{{ dict "Count" .WordCount | jsonify }}'>{{ partial "kanso/t.html" (dict "key" "word_count" "args" (dict "Count" .WordCount) "default" (printf "%d words" .WordCount)) }}</span>{{ end -}}
+              </span>
+            {{- end }}
+          </div>
+          {{- end }}
+
+          {{- if $showFocus }}
+          <button type="button" class="kanso-focus-btn t-caption" data-focus-toggle aria-pressed="false" data-i18n-title="focus_mode_title" title="{{ partial "kanso/t.html" (dict "key" "focus_mode_title" "default" "Toggle Focus Reading mode (hide sidebar)") }}">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <span data-focus-label>{{ partial "kanso/t.html" (dict "key" "focus_mode" "default" "Focus Mode") }}</span>
+          </button>
+          {{- end }}
+        </div>
+
+        <!-- Sole Page H1 Generated by Theme (Markdown Body Starts at H2) -->
+        <h1 class="kanso-article-title t-h1">{{ .Title }}</h1>
+      </header>
+
+      {{- if $cover }}
+      <!-- 16:9 Cover Banner (LCP Priority + WebP + Click to Lightbox) -->
+      <figure class="kanso-article-cover">
+        <div class="kanso-article-cover-frame" data-lightbox data-lightbox-src="{{ if or (hasPrefix $cover "http://") (hasPrefix $cover "https://") }}{{ $cover | safeURL }}{{ else }}{{ $cover | relURL }}{{ end }}" data-lightbox-caption="{{ $coverCaption }}">
+          {{ partial "image.html" (dict
+            "src" $cover
+            "alt" .Title
+            "page" .
+            "isLCP" true
+            "sizes" "(max-width: 1024px) 100vw, 760px"
+            "width" "1200"
+            "height" "675"
+          ) }}
+          <span class="kanso-zoom-hint t-micro font-mono" data-i18n="zoom_hint">{{ partial "kanso/t.html" (dict "key" "zoom_hint" "default" "Click to zoom") }}</span>
+        </div>
+        {{- with .Params.coverCaption }}
+          <figcaption class="kanso-figcaption t-caption">{{ . }}</figcaption>
+        {{- end }}
+      </figure>
+      {{- end }}
+
+      <!-- Optional Article Stale / Timeliness Notice (Default 180 days, configurable via article.staleNotice) -->
+      {{- if and $isMainPost $cfg.staleNoticeEnable (ne .Params.staleNotice false) (not .Date.IsZero) }}
+        {{- $staleDays := $cfg.staleNoticeDays -}}
+        {{- $ageDays := int (div (sub now.Unix .Date.Unix) 86400) -}}
+        {{- $isStaleNow := ge $ageDays $staleDays -}}
+        <aside
+          class="kanso-stale-notice t-sm"
+          role="note"
+          data-stale-notice
+          data-stale-days="{{ $staleDays }}"
+          data-published="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}"
+          {{- if not .Lastmod.IsZero }} data-updated="{{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" }}"{{ end }}
+          {{- if not $isStaleNow }} hidden{{ end }}
+        >
+          <span class="kanso-stale-icon" aria-hidden="true">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </span>
+          <p class="kanso-stale-text" data-stale-text>
+            {{- if $isStaleNow -}}
+              {{ partial "kanso/t.html" (dict "key" "stale_notice_text" "args" (dict "Age" (partial "kanso/t.html" (dict "key" "stale_days_unit" "args" (dict "Count" $ageDays) "default" (printf "%d days" $ageDays)))) "default" (printf "This post was published %d days ago. Some information may be outdated; please refer to the latest sources." $ageDays)) }}
+            {{- end -}}
+          </p>
+        </aside>
+      {{- end }}
+
+      <!-- Prose Body (Sanitize WordPress {.wp-block-heading} remnants cleanly) -->
+      <div class="kanso-prose">
+        {{ .Content | replaceRE `\s*\{[^{}]*\.wp-block-heading[^{}]*\}` "" | safeHTML }}
+      </div>
+
+      <!-- Article Copyright Card (Regular posts only) -->
+      {{- if and $isMainPost (ne .Params.copyright false) }}
+        {{ partial "copyright.html" . }}
+      {{- end }}
+
+      <!-- Tags, Back Button & Prev/Next (Prev/Next shown ONLY for regular posts) -->
+      {{- if or $isMainPost (gt (len $tagTerms) 0) }}
+      <footer class="kanso-article-footer">
+        <div class="kanso-article-footer-row">
+          <div class="kanso-post-tags">
+            {{- range $tagTerms }}
+              <a href="{{ .RelPermalink }}" class="kanso-tag-chip t-caption font-mono">#{{ .LinkTitle }}</a>
+            {{- end }}
+          </div>
+          <a href="{{ "" | relLangURL }}" class="kanso-back-btn t-caption" data-i18n="back_to_list">{{ partial "kanso/t.html" (dict "key" "back_to_list" "default" "← Back to posts") }}</a>
+        </div>
+
+        {{- if and $isMainPost (or .PrevInSection .NextInSection) }}
+        <nav class="kanso-post-nav" aria-label="{{ partial "kanso/t.html" (dict "key" "adjacent_posts_aria" "default" "Adjacent posts") }}" data-i18n-aria="adjacent_posts_aria">
+          {{- with .PrevInSection }}
+            <a href="{{ .RelPermalink }}" class="kanso-post-nav-card">
+              <span class="kanso-post-nav-label t-micro font-mono" data-i18n="prev_post">{{ partial "kanso/t.html" (dict "key" "prev_post" "default" "← Previous") }}</span>
+              <span class="kanso-post-nav-title t-sm">{{ .Title }}</span>
+            </a>
+          {{- else }}
+            <div></div>
+          {{- end }}
+          {{- with .NextInSection }}
+            <a href="{{ .RelPermalink }}" class="kanso-post-nav-card is-next">
+              <span class="kanso-post-nav-label t-micro font-mono" data-i18n="next_post">{{ partial "kanso/t.html" (dict "key" "next_post" "default" "Next →") }}</span>
+              <span class="kanso-post-nav-title t-sm">{{ .Title }}</span>
+            </a>
+          {{- end }}
+        </nav>
+        {{- end }}
+      </footer>
+      {{- end }}
+
+      <!-- Optional Article Bottom Google AdSense Slot (Zero-CLS) -->
+      {{- if and $isMainPost $cfg.adsenseEnable $cfg.adsenseArticleBottom $cfg.adsenseClient $cfg.adsenseArticleBottomSlot }}
+      <aside class="kanso-in-article-ad" aria-label="{{ partial "kanso/t.html" (dict "key" "ad_aria" "default" "Advertisement") }}" data-i18n-aria="ad_aria">
+        <div class="kanso-in-article-ad-box">
+          <ins class="adsbygoogle"
+               style="display:block; text-align:center;"
+               data-ad-layout="in-article"
+               data-ad-format="fluid"
+               data-ad-client="{{ $cfg.adsenseClient }}"
+               data-ad-slot="{{ $cfg.adsenseArticleBottomSlot }}"></ins>
+          <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+        </div>
+      </aside>
+      {{- end }}
+
+      <!-- Optional Article End Injector (Custom Ad JS / Banner) -->
+      {{- if and $isMainPost (reflect.IsMap site.Params.injector) site.Params.injector.article_end }}
+        {{- $artEndLower := lower (printf "%v" site.Params.injector.article_end) -}}
+        {{- $isArtAd := or (strings.Contains $artEndLower "adsbygoogle") (strings.Contains $artEndLower "data-ad-slot") -}}
+        {{- if $isArtAd }}
+      <aside class="kanso-in-article-ad" aria-label="{{ partial "kanso/t.html" (dict "key" "ad_aria" "default" "Advertisement") }}" data-i18n-aria="ad_aria">
+        <div class="kanso-in-article-ad-box">
+          {{ site.Params.injector.article_end | safeHTML }}
+        </div>
+      </aside>
+        {{- else }}
+          {{ site.Params.injector.article_end | safeHTML }}
+        {{- end }}
+      {{- end }}
+
+      <!-- Related Articles Internal Linking Module (3 Recommended Posts) -->
+      {{- if $isMainPost }}
+        {{ partial "related.html" . }}
+      {{- end }}
+
+      <!-- Comments Section (Giscus / Waline / Twikoo) -->
+      {{ partial "comments.html" . }}
+    </article>
+
+    {{- if $hasSidebar }}
+    <!-- Right Sidebar: Sticky TOC + Categories + Tag Cloud (order via params sidebar.article) -->
+    <aside class="kanso-col-side kanso-sidebar kanso-article-sidebar" aria-label="{{ partial "kanso/t.html" (dict "key" "sidebar_aria" "default" "Sidebar") }}" data-i18n-aria="sidebar_aria">
+      {{ partial "sidebar.html" (dict "page" . "context" "article" "hasTOC" $hasTOC) }}
+    </aside>
+    {{- end }}
+  </div>
+
+  {{- /* Floating actions: mobile TOC drawer trigger + back to top */ -}}
+  {{- $showMobileTOC := and $hasTOC $cfg.tocMobile -}}
+  {{- if or $showMobileTOC $cfg.backToTop }}
+  <div class="kanso-fab-stack">
+    {{- if $showMobileTOC }}
+    <button type="button" class="kanso-fab kanso-toc-fab" data-toc-open aria-controls="kanso-toc-drawer" aria-expanded="false" data-i18n-title="toc_open" data-i18n-aria="toc_open" title="{{ partial "kanso/t.html" (dict "key" "toc_open" "default" "Contents") }}" aria-label="{{ partial "kanso/t.html" (dict "key" "toc_open" "default" "Contents") }}">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>
+      </svg>
+    </button>
+    {{- end }}
+    {{- if $cfg.backToTop }}
+    <button type="button" class="kanso-fab kanso-back-top" data-back-to-top data-i18n-title="back_to_top" data-i18n-aria="back_to_top" title="{{ partial "kanso/t.html" (dict "key" "back_to_top" "default" "Back to top") }}" aria-label="{{ partial "kanso/t.html" (dict "key" "back_to_top" "default" "Back to top") }}">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m18 15-6-6-6 6"></path>
+      </svg>
+    </button>
+    {{- end }}
+  </div>
+  {{- end }}
+
+  {{- if $showMobileTOC }}
+  <!-- Mobile TOC Bottom Sheet -->
+  <div id="kanso-toc-drawer" class="kanso-toc-drawer" aria-hidden="true">
+    <div class="kanso-toc-drawer-backdrop" data-toc-close></div>
+    <div class="kanso-toc-drawer-panel" role="dialog" aria-modal="true" aria-label="{{ partial "kanso/t.html" (dict "key" "toc_title" "default" "Table of Contents") }}" data-i18n-aria="toc_title">
+      <div class="kanso-toc-drawer-handle" aria-hidden="true"></div>
+      <div class="kanso-toc-drawer-head">
+        <strong class="t-sm" data-i18n="toc_title">{{ partial "kanso/t.html" (dict "key" "toc_title" "default" "Table of Contents") }}</strong>
+        <span class="kanso-toc-drawer-progress t-micro font-mono tabular-nums-strict" data-toc-progress>0%</span>
+        <button type="button" class="kanso-toc-drawer-close" data-toc-close data-i18n-aria="toc_close" aria-label="{{ partial "kanso/t.html" (dict "key" "toc_close" "default" "Close contents") }}">×</button>
+      </div>
+      <div class="kanso-toc-drawer-body kanso-toc-nav" data-toc-target data-toc-start="{{ $tocStart }}" data-toc-end="{{ $tocEnd }}"></div>
+    </div>
+  </div>
+  {{- end }}
+{{- end -}}
+{{ end }}

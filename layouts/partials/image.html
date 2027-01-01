@@ -1,0 +1,95 @@
+{{- /* =========================================================================
+     Kanso Responsive WebP & LCP Image Partial
+     Params:
+       src      - Image URL or resource path (required)
+       alt      - Alt text (optional)
+       page     - Page context for Page Bundle resource lookup (optional)
+       isLCP    - Boolean: true => loading="eager" fetchpriority="high" decoding="sync"
+       sizes    - Responsive sizes attribute (default "(max-width: 768px) 100vw, 800px")
+       class    - Extra CSS classes on <img>
+       width    - Fallback width attribute for remote images (optional)
+       height   - Fallback height attribute for remote images (optional)
+       onerror  - Optional onerror handler
+     ========================================================================= */ -}}
+{{- $src := .src | default "" -}}
+{{- $alt := .alt | default "" -}}
+{{- $page := .page -}}
+{{- $isLCP := .isLCP | default false -}}
+{{- $sizes := .sizes | default "(max-width: 768px) 100vw, 800px" -}}
+{{- $class := .class | default "" -}}
+{{- $fallbackW := .width | default "" -}}
+{{- $fallbackH := .height | default "" -}}
+{{- $onerror := .onerror | default "" -}}
+
+{{- $loading := cond $isLCP "eager" "lazy" -}}
+{{- $decoding := cond $isLCP "sync" "async" -}}
+
+{{- /* Try resolving local Hugo Image Resource for WebP conversion & intrinsic width/height */ -}}
+{{- $res := false -}}
+{{- $isRemote := or (hasPrefix $src "http://") (hasPrefix $src "https://") (hasPrefix $src "//") (hasPrefix $src "data:") -}}
+{{- if and (not $isRemote) $src -}}
+  {{- if $page -}}
+    {{- with $page.Resources.GetMatch $src -}}{{- $res = . -}}{{- end -}}
+  {{- end -}}
+  {{- if not $res -}}
+    {{- with resources.Get (strings.TrimPrefix "/" $src) -}}{{- $res = . -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $canProcess := false -}}
+{{- if $res -}}
+  {{- $ext := lower (path.Ext $res.Name) -}}
+  {{- if in (slice ".jpg" ".jpeg" ".png" ".tif" ".tiff" ".bmp" ".webp") $ext -}}
+    {{- $canProcess = true -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if $canProcess -}}
+  {{- $origW := $res.Width -}}
+  {{- $origH := $res.Height -}}
+  {{- $widths := slice 360 640 960 1200 -}}
+  {{- $webpSrcset := slice -}}
+  {{- $fallbackSrc := $res.RelPermalink -}}
+
+  {{- range $w := $widths -}}
+    {{- if ge $origW $w -}}
+      {{- $resized := $res.Resize (printf "%dx webp q80" $w) -}}
+      {{- $webpSrcset = $webpSrcset | append (printf "%s %dw" $resized.RelPermalink $w) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if eq (len $webpSrcset) 0 -}}
+    {{- $singleWebp := $res.Resize (printf "%dx webp q80" $origW) -}}
+    {{- $webpSrcset = slice (printf "%s %dw" $singleWebp.RelPermalink $origW) -}}
+    {{- $fallbackSrc = $singleWebp.RelPermalink -}}
+  {{- else -}}
+    {{- $maxW := cond (ge $origW 1200) 1200 $origW -}}
+    {{- $fallbackSrc = ($res.Resize (printf "%dx webp q80" $maxW)).RelPermalink -}}
+  {{- end -}}
+
+  <picture>
+    <source type="image/webp" srcset="{{ delimit $webpSrcset ", " }}" sizes="{{ $sizes }}" />
+    <img
+      src="{{ $fallbackSrc }}"
+      alt="{{ $alt }}"
+      width="{{ $origW }}"
+      height="{{ $origH }}"
+      loading="{{ $loading }}"
+      decoding="{{ $decoding }}"
+      fetchpriority="{{ if $isLCP }}high{{ else }}low{{ end }}"
+      {{- with $class }} class="{{ . }}"{{ end }}
+      {{- with $onerror }} onerror="{{ . | safeJS }}"{{ end }}
+    />
+  </picture>
+{{- else if $src -}}
+  <img
+    src="{{ if $isRemote }}{{ $src | safeURL }}{{ else }}{{ $src | relURL }}{{ end }}"
+    alt="{{ $alt }}"
+    {{- with $fallbackW }} width="{{ . }}"{{ end }}
+    {{- with $fallbackH }} height="{{ . }}"{{ end }}
+    loading="{{ $loading }}"
+    decoding="{{ $decoding }}"
+    fetchpriority="{{ if $isLCP }}high{{ else }}low{{ end }}"
+    {{- with $class }} class="{{ . }}"{{ end }}
+    {{- with $onerror }} onerror="{{ . | safeJS }}"{{ end }}
+  />
+{{- end -}}

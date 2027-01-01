@@ -1,0 +1,20 @@
+{{- $lang := .Type | default "text" -}}
+{{- $title := .Attributes.title | default "" -}}
+<div class="kanso-codeblock">
+  <div class="kanso-codeblock-header">
+    <div class="kanso-codeblock-dots">
+      <span class="kanso-dot kanso-dot-red" aria-hidden="true"></span>
+      <span class="kanso-dot kanso-dot-amber" aria-hidden="true"></span>
+      <span class="kanso-dot kanso-dot-green" aria-hidden="true"></span>
+      <span class="kanso-codeblock-lang t-micro font-mono">{{ upper $lang }}</span>
+      {{- if and $title (ne (lower $title) (lower $lang)) }}
+        <span class="kanso-codeblock-title t-caption font-mono">{{ $title }}</span>
+      {{- end }}
+    </div>
+    <div class="kanso-codeblock-actions">
+      <button type="button" class="kanso-code-action-btn t-micro font-mono" data-toggle-wrap aria-pressed="false" data-i18n-title="code_wrap_title" title="{{ partial "kanso/t.html" (dict "key" "code_wrap_title" "default" "Toggle line wrap") }}">{{ partial "kanso/t.html" (dict "key" "code_wrap" "default" "Wrap") }}</button>
+      <button type="button" class="kanso-code-copy-btn t-micro font-mono" data-copy-code>{{ partial "kanso/t.html" (dict "key" "code_copy" "default" "Copy") }}</button>
+    </div>
+  </div>
+  {{- transform.Highlight .Inner $lang .Options -}}
+</div>

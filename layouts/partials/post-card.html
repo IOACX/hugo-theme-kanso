@@ -1,0 +1,98 @@
+{{- $p := . -}}
+{{- $isLCP := false -}}
+{{- if reflect.IsMap . -}}
+  {{- $p = .page -}}
+  {{- $isLCP = .isLCP | default false -}}
+{{- end -}}
+
+{{- $dateFormat := site.Params.dateFormat | default "2006-01-02" -}}
+{{- $cover := "" -}}
+{{- with $p.Params.cover -}}
+  {{- if reflect.IsMap . -}}
+    {{- $cover = .image | default "" -}}
+  {{- else if eq (printf "%T" .) "string" -}}
+    {{- $cover = . -}}
+  {{- end -}}
+{{- else -}}
+  {{- with $p.Params.image -}}
+    {{- if eq (printf "%T" .) "string" -}}{{- $cover = . -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $cfg := partialCached "kanso/config.html" $p site.Language.Lang -}}
+{{- $showFallback := $cfg.coverFallback -}}
+{{- $catTerms := $p.GetTerms "categories" -}}
+{{- $tagTerms := $p.GetTerms "tags" -}}
+{{- $firstCatTitle := "" -}}
+{{- $firstCatURL := "" -}}
+{{- if gt (len $catTerms) 0 -}}
+  {{- $firstCat := index $catTerms 0 -}}
+  {{- $firstCatTitle = $firstCat.LinkTitle -}}
+  {{- $firstCatURL = $firstCat.RelPermalink -}}
+{{- end -}}
+{{- $excerpt := ($p.Description | default ($p.Summary | plainify)) | replaceRE `\s*\{[^{}]*\.wp-block-heading[^{}]*\}` "" -}}
+
+<article class="kanso-post-card">
+  {{- if or $cover $showFallback }}
+    <a href="{{ $p.RelPermalink }}" class="kanso-post-cover" aria-label="{{ $p.Title }}">
+      {{- if $cover }}
+        {{ partial "image.html" (dict
+          "src" $cover
+          "alt" $p.Title
+          "page" $p
+          "isLCP" $isLCP
+          "sizes" "(max-width: 640px) 100vw, 320px"
+          "width" "640"
+          "height" "400"
+          "onerror" "this.style.display='none'"
+        ) }}
+      {{- else }}
+        <div class="kanso-post-cover-fallback">
+          <span class="kanso-post-cover-fallback-mark" aria-hidden="true">{{ substr $p.Title 0 1 }}</span>
+          {{- with $firstCatTitle -}}
+            <span class="t-micro font-mono">{{ . }}</span>
+          {{- end -}}
+        </div>
+      {{- end }}
+      {{- if $p.Params.featured }}
+        <span class="kanso-featured-badge t-micro" data-i18n="featured_badge">{{ partial "kanso/t.html" (dict "key" "featured_badge" "default" "Featured") }}</span>
+      {{- end }}
+    </a>
+  {{- end }}
+
+  <div class="kanso-post-body">
+    <div class="kanso-post-top">
+      <div class="kanso-post-meta-row">
+        {{- if $firstCatTitle }}
+          <a href="{{ $firstCatURL }}" class="kanso-cat-badge t-caption">{{ $firstCatTitle }}</a>
+        {{- else }}
+          <span class="kanso-cat-badge t-caption" data-i18n="uncategorized">{{ partial "kanso/t.html" (dict "key" "uncategorized" "default" "Note") }}</span>
+        {{- end }}
+        <div class="kanso-post-date t-caption tabular-nums-strict">
+          <time datetime="{{ $p.Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ $p.Date.Format $dateFormat }}</time>
+          {{- if $cfg.showReadingTime }}
+            · <span data-i18n="reading_time_short" data-i18n-vars='{{ dict "Count" $p.ReadingTime | jsonify }}'>{{ partial "kanso/t.html" (dict "key" "reading_time_short" "args" (dict "Count" $p.ReadingTime) "default" (printf "%d min read" $p.ReadingTime)) }}</span>
+          {{- end }}
+        </div>
+      </div>
+
+      <h2 class="kanso-post-title t-h4">
+        <a href="{{ $p.RelPermalink }}">{{ $p.Title }}</a>
+      </h2>
+
+      {{- with $excerpt }}
+        <p class="kanso-post-excerpt t-sm">{{ . }}</p>
+      {{- end }}
+    </div>
+
+    <div class="kanso-post-bottom">
+      <div class="kanso-post-tags">
+        {{- if gt (len $tagTerms) 0 }}
+          {{- range first 4 $tagTerms }}
+            <a href="{{ .RelPermalink }}" class="kanso-tag-chip t-micro font-mono">#{{ .LinkTitle }}</a>
+          {{- end }}
+        {{- end }}
+      </div>
+      <a href="{{ $p.RelPermalink }}" class="kanso-read-more t-caption" data-i18n="read_more" data-i18n-aria="read_more_aria" data-i18n-aria-vars='{{ dict "Title" $p.Title | jsonify }}' aria-label="{{ partial "kanso/t.html" (dict "key" "read_more_aria" "args" (dict "Title" $p.Title) "default" (printf "Read full post: %s" $p.Title)) }}">{{ partial "kanso/t.html" (dict "key" "read_more" "default" "Read more →") }}</a>
+    </div>
+  </div>
+</article>

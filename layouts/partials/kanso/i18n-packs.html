@@ -1,0 +1,33 @@
+{{- /* =========================================================================
+     Kanso Runtime i18n JSON Pack Builder (Cached Once Per Build & Language)
+     Emits fingerprinted on-demand language packs via Hugo Pipes so switching
+     between Simplified Chinese and English adds 0 KB to the initial HTML LCP.
+     ========================================================================= */ -}}
+{{- $dataI18n := hugo.Data.i18n | default dict -}}
+{{- $zhStrings := index $dataI18n "zh-cn" | default dict -}}
+{{- $enStrings := index $dataI18n "en" | default dict -}}
+{{- $zhQuotes := hugo.Data.quotes | default slice -}}
+{{- $enQuotes := hugo.Data.quotes_en | default slice -}}
+
+{{- $zhPack := dict
+  "lang" "zh-cn"
+  "htmlLang" "zh-CN"
+  "isCJK" true
+  "strings" $zhStrings
+  "quotes" $zhQuotes
+-}}
+{{- $enPack := dict
+  "lang" "en"
+  "htmlLang" "en"
+  "isCJK" false
+  "strings" $enStrings
+  "quotes" $enQuotes
+-}}
+
+{{- $zhRes := ($zhPack | jsonify) | resources.FromString "i18n/zh-cn.json" | fingerprint -}}
+{{- $enRes := ($enPack | jsonify) | resources.FromString "i18n/en.json" | fingerprint -}}
+
+{{- return (dict
+  "zh-cn" $zhRes.RelPermalink
+  "en" $enRes.RelPermalink
+) -}}

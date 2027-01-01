@@ -1,0 +1,98 @@
+{{- if gt .TotalPages 1 }}
+{{- $current := .PageNumber -}}
+{{- $total := .TotalPages -}}
+{{- $window := 2 -}}
+{{- $pageURLs := dict -}}
+{{- range .Pagers -}}
+  {{- $pageURLs = merge $pageURLs (dict (printf "%d" .PageNumber) .URL) -}}
+{{- end -}}
+
+<nav class="kanso-pagination" aria-label="{{ partial "kanso/t.html" (dict "key" "pagination_aria" "default" "Pagination") }}" data-i18n-aria="pagination_aria">
+  <div class="kanso-pagination-row">
+    {{- if .HasPrev }}
+      <a href="{{ .Prev.URL }}" class="kanso-page-btn t-sm" rel="prev" data-i18n="pagination_prev">{{ partial "kanso/t.html" (dict "key" "pagination_prev" "default" "← Prev") }}</a>
+    {{- else }}
+      <span class="kanso-page-btn t-sm is-disabled" aria-disabled="true" data-i18n="pagination_prev">{{ partial "kanso/t.html" (dict "key" "pagination_prev" "default" "← Prev") }}</span>
+    {{- end }}
+
+    <!-- Direct Page Number Buttons (1 … 4 5 [6] 7 8 … N) -->
+    <ol class="kanso-page-numbers" aria-label="{{ partial "kanso/t.html" (dict "key" "pagination_pages_aria" "default" "Page numbers") }}" data-i18n-aria="pagination_pages_aria">
+      {{- $prevShown := 0 -}}
+      {{- range .Pagers }}
+        {{- $n := .PageNumber -}}
+        {{- $show := or (eq $n 1) (eq $n $total) (and (ge $n (sub $current $window)) (le $n (add $current $window))) -}}
+        {{- if $show }}
+          {{- if and (gt $prevShown 0) (gt (sub $n $prevShown) 1) }}
+            <li class="kanso-page-ellipsis t-caption font-mono" aria-hidden="true">…</li>
+          {{- end }}
+          <li>
+            {{- if eq $n $current }}
+              <span class="kanso-page-num is-active t-caption font-mono tabular-nums-strict" aria-current="page">{{ $n }}</span>
+            {{- else }}
+              <a href="{{ .URL }}" class="kanso-page-num t-caption font-mono tabular-nums-strict">{{ $n }}</a>
+            {{- end }}
+          </li>
+          {{- $prevShown = $n -}}
+        {{- end }}
+      {{- end }}
+    </ol>
+
+    <span class="kanso-page-info-mobile t-caption font-mono tabular-nums-strict" data-i18n="pagination_info" data-i18n-vars='{{ dict "Page" $current "Total" $total | jsonify }}'>
+      {{ partial "kanso/t.html" (dict "key" "pagination_info" "args" (dict "Page" $current "Total" $total) "default" (printf "Page %d / %d" $current $total)) }}
+    </span>
+
+    {{- if .HasNext }}
+      <a href="{{ .Next.URL }}" class="kanso-page-btn t-sm" rel="next" data-i18n="pagination_next">{{ partial "kanso/t.html" (dict "key" "pagination_next" "default" "Next →") }}</a>
+    {{- else }}
+      <span class="kanso-page-btn t-sm is-disabled" aria-disabled="true" data-i18n="pagination_next">{{ partial "kanso/t.html" (dict "key" "pagination_next" "default" "Next →") }}</span>
+    {{- end }}
+  </div>
+
+  {{- if gt $total 3 }}
+  <form class="kanso-page-jump" data-page-jump data-current-page="{{ $current }}" data-total-pages="{{ $total }}">
+    <script type="application/json" data-page-map>{{ $pageURLs | jsonify | safeJS }}</script>
+    <span class="kanso-page-jump-prefix t-caption" data-i18n="pagination_jump_label">{{ partial "kanso/t.html" (dict "key" "pagination_jump_label" "default" "Jump to") }}</span>
+    <span class="kanso-page-jump-field">
+      <input
+        type="number"
+        min="1"
+        max="{{ $total }}"
+        value="{{ $current }}"
+        inputmode="numeric"
+        class="kanso-page-jump-input t-caption font-mono tabular-nums-strict"
+        data-i18n-aria="pagination_jump_aria"
+        aria-label="{{ partial "kanso/t.html" (dict "key" "pagination_jump_aria" "default" "Jump to page number") }}"
+      />
+      <span class="kanso-page-jump-stepper">
+        <button
+          type="button"
+          class="kanso-page-step-btn"
+          data-page-step="up"
+          data-i18n-aria="pagination_jump_inc"
+          data-i18n-title="pagination_jump_inc"
+          aria-label="{{ partial "kanso/t.html" (dict "key" "pagination_jump_inc" "default" "Increase page number") }}"
+          title="{{ partial "kanso/t.html" (dict "key" "pagination_jump_inc" "default" "Increase page number") }}"
+          {{- if ge $current $total }} disabled{{- end }}
+        >
+          <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.5 6 4l3.5 3.5"/></svg>
+        </button>
+        <button
+          type="button"
+          class="kanso-page-step-btn"
+          data-page-step="down"
+          data-i18n-aria="pagination_jump_dec"
+          data-i18n-title="pagination_jump_dec"
+          aria-label="{{ partial "kanso/t.html" (dict "key" "pagination_jump_dec" "default" "Decrease page number") }}"
+          title="{{ partial "kanso/t.html" (dict "key" "pagination_jump_dec" "default" "Decrease page number") }}"
+          {{- if le $current 1 }} disabled{{- end }}
+        >
+          <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
+        </button>
+      </span>
+      <span class="kanso-page-jump-total t-micro font-mono tabular-nums-strict">/ {{ $total }}</span>
+    </span>
+    <button type="submit" class="kanso-page-jump-btn t-caption" data-i18n="pagination_jump_go">{{ partial "kanso/t.html" (dict "key" "pagination_jump_go" "default" "Go") }}</button>
+  </form>
+  {{- end }}
+</nav>
+{{- end }}

@@ -1,0 +1,180 @@
+# Kanso Hugo Theme Default Configuration
+# 兼容 Hugo Extended v0.140+ / v0.170+
+
+enableRobotsTXT = true
+
+[pagination]
+  pagerSize = 10
+
+[related]
+  includeNewer = true
+  threshold = 20
+  toLower = true
+  [[related.indices]]
+    name = "keywords"
+    weight = 100
+  [[related.indices]]
+    name = "tags"
+    weight = 80
+  [[related.indices]]
+    name = "categories"
+    weight = 60
+  [[related.indices]]
+    name = "date"
+    weight = 10
+
+[outputs]
+  home = ["HTML", "JSON", "RSS"]
+
+[taxonomies]
+  category = "categories"
+  tag = "tags"
+
+[menus]
+  [[menus.main]]
+    identifier = "home"
+    name = "Home"
+    url = "/"
+    weight = 10
+    [menus.main.params]
+      i18nKey = "nav_home"
+  [[menus.main]]
+    identifier = "archives"
+    name = "Archives"
+    url = "/archives/"
+    weight = 20
+    [menus.main.params]
+      i18nKey = "nav_archives"
+  [[menus.main]]
+    identifier = "friends"
+    name = "Friends"
+    url = "/friends/"
+    weight = 30
+    [menus.main.params]
+      i18nKey = "nav_friends"
+  [[menus.main]]
+    identifier = "about"
+    name = "About"
+    url = "/about/"
+    weight = 40
+    [menus.main.params]
+      i18nKey = "nav_about"
+
+[params]
+  mainSections = ["posts"]
+  dateFormat = "2006-01-02"
+  licenseName = "CC BY-NC-SA 4.0"
+  licenseShort = "BY-NC-SA"
+
+  [params.header]
+    showRSS = true
+    showSearch = true
+    showThemeToggle = true
+
+  [params.home]
+    categoryFilterLimit = 6
+
+  [params.sidebar]
+    categoryLimit = 6
+    tagLimit = 6
+    recommendedLimit = 5
+    recentLimit = 5
+    showQuote = true
+    hitokotoAPI = "https://v1.hitokoto.cn/"
+    home = ["quote", "recommended", "categories", "tags", "ad"]
+    article = ["toc", "recent", "categories", "tags"]
+
+  [params.article]
+    showReadingTime = true
+    showWordCount = true
+    showUpdated = true
+    relatedCount = 3
+    focusMode = true
+    backToTop = true
+    defaultCoverFallback = true
+    [params.article.staleNotice]
+      enable = true
+      days = 180
+
+  [params.toc]
+    enable = true
+    startLevel = 1
+    endLevel = 5
+    mobile = true
+
+  [params.search]
+    enable = true
+    fullText = true
+    fuzzy = true
+    categoryFilter = true
+    categoryFilterLimit = 5
+    maxResults = 20
+    recentLimit = 6
+    contentLength = 6000
+    shardSize = 50
+    worker = true
+
+  [params.archives]
+    eagerYears = 2
+
+  [params.externalLink]
+    enable = true
+    allowUserToggle = true
+    newTab = true
+    whitelist = []
+
+  [params.i18n]
+    enable = true            # Enable runtime UI language switching
+    showToggle = true        # Show language switcher button on the blog
+    defaultLanguage = ""     # "" = follow hugo.toml defaultContentLanguage; "zh-cn" | "en" = override default UI language
+    autoDetect = false       # Detect browser language on first visit when no saved preference exists
+    togglePosition = "header" # "header" | "footer"
+
+  [params.performance]
+    inlineCSS = true
+    webFonts = "async"
+    deferAdsense = true
+    preconnectOrigins = []
+
+  [params.adsense]
+    enable = true            # Master switch for all AdSense slots & script (false disables without clearing IDs)
+    client = ""
+    sidebar = true           # Enable/disable sidebar AdSense slot (also requires "ad" in sidebar.home / sidebar.article)
+    sidebarSlot = ""
+    footer = true            # Enable/disable footer banner AdSense slot
+    footerSlot = ""
+    articleBottom = true     # Enable/disable article bottom AdSense slot
+    articleBottomSlot = ""
+    inArticle = true         # Enable/disable {{< ad >}} in-article shortcode
+    inArticleSlot = ""
+
+  [params.injector]
+    head_begin = ""
+    head_end = ""
+    body_begin = ""
+    body_end = ""
+    sidebar_begin = ""
+    sidebar_end = ""
+    article_end = ""
+
+  [params.comments]
+    enable = false
+    provider = "giscus"
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = true
+    [markup.goldmark.parser]
+      [markup.goldmark.parser.attribute]
+        block = true
+        title = true
+  [markup.highlight]
+    style = "github-dark"
+    lineNos = false
+    noClasses = true
+    tabWidth = 2
+  [markup.tableOfContents]
+    startLevel = 1
+    endLevel = 5
+    ordered = false

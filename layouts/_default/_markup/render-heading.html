@@ -1,0 +1,7 @@
+{{- /* Strip WordPress block-heading attribute remnants like {.wp-block-heading} or {#h-foo.wp-block-heading} */ -}}
+{{- $cleanText := .Text | replaceRE `\s*\{[^{}]*\.wp-block-heading[^{}]*\}` "" | safeHTML -}}
+<h{{ .Level }} id="{{ .Anchor | safeURL }}"
+  {{- range $k, $v := .Attributes }}
+    {{- if ne $k "id" }} {{ $k | safeHTMLAttr }}="{{ $v }}"{{ end }}
+  {{- end -}}
+>{{ $cleanText }}</h{{ .Level }}>

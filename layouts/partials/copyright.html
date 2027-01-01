@@ -1,0 +1,48 @@
+{{- $authorName := site.Title -}}
+{{- if .Params.author -}}
+  {{- $authorName = .Params.author -}}
+{{- else if reflect.IsMap site.Params.author -}}
+  {{- $authorName = site.Params.author.name | default site.Title -}}
+{{- else if site.Params.author -}}
+  {{- $authorName = site.Params.author -}}
+{{- end -}}
+{{- $licenseBadge := site.Params.licenseName | default "CC BY-NC-SA 4.0" -}}
+{{- $licenseShort := site.Params.licenseShort | default "BY-NC-SA" -}}
+
+<div class="kanso-copyright" aria-label="{{ partial "kanso/t.html" (dict "key" "copyright_aria" "default" "Copyright Notice") }}" data-i18n-aria="copyright_aria">
+  <div class="kanso-copyright-head">
+    <span class="kanso-copyright-heading t-caption">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M14.83 14.83a4 4 0 1 1 0-5.66"></path>
+      </svg>
+      <span data-i18n="copyright_title">{{ partial "kanso/t.html" (dict "key" "copyright_title" "default" "Copyright Notice") }}</span>
+    </span>
+    <span class="kanso-license-badge t-micro font-mono">{{ $licenseBadge }}</span>
+  </div>
+
+  <dl class="kanso-copyright-list t-sm">
+    <div class="kanso-copyright-row">
+      <dt data-i18n="copyright_author">{{ partial "kanso/t.html" (dict "key" "copyright_author" "default" "Author:") }}</dt>
+      <dd>{{ $authorName }}</dd>
+    </div>
+    <div class="kanso-copyright-row">
+      <dt data-i18n="copyright_link">{{ partial "kanso/t.html" (dict "key" "copyright_link" "default" "Permalink:") }}</dt>
+      <dd class="kanso-copyright-link-wrap">
+        <a href="{{ .Permalink }}" class="kanso-copyright-link font-mono t-caption">{{ .Permalink }}</a>
+        <button
+          type="button"
+          class="kanso-copy-mini-btn t-micro font-mono"
+          data-copy-text="{{ .Permalink }}"
+          data-i18n="copyright_copy_link"
+          data-i18n-copy-msg="copyright_copied_link"
+          data-copy-msg="{{ partial "kanso/t.html" (dict "key" "copyright_copied_link" "default" "Permalink copied") }}"
+        >{{ partial "kanso/t.html" (dict "key" "copyright_copy_link" "default" "Copy Link") }}</button>
+      </dd>
+    </div>
+    <div class="kanso-copyright-row">
+      <dt data-i18n="copyright_license">{{ partial "kanso/t.html" (dict "key" "copyright_license" "default" "License:") }}</dt>
+      <dd><span data-i18n="copyright_notice_prefix">{{ partial "kanso/t.html" (dict "key" "copyright_notice_prefix" "default" "Unless otherwise stated, all posts on this blog are licensed under ") }}</span><strong>&copy;{{ $licenseShort }}</strong><span data-i18n="copyright_notice_suffix">{{ partial "kanso/t.html" (dict "key" "copyright_notice_suffix" "default" ". Please credit the source when sharing.") }}</span></dd>
+    </div>
+  </dl>
+</div>

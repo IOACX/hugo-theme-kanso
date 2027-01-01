@@ -1,0 +1,17 @@
+{{- $src := .Destination -}}
+{{- $alt := .Text | plainify | strings.TrimSpace -}}
+{{- $title := .Title | strings.TrimSpace -}}
+{{- $isRawFilename := gt (len (findRE `(?i)^[^/\s]+\.(png|jpe?g|gif|webp|avif|svg)$` $alt)) 0 -}}
+{{- $displayCaption := $title -}}
+{{- if and (not $displayCaption) $alt (not $isRawFilename) -}}
+  {{- $displayCaption = $alt -}}
+{{- end -}}
+{{- $lightboxCaption := $displayCaption | default $alt -}}
+<figure class="kanso-figure">
+  <div class="kanso-figure-img-wrap" data-lightbox data-lightbox-src="{{ if or (hasPrefix $src "http://") (hasPrefix $src "https://") }}{{ $src | safeURL }}{{ else }}{{ $src | relURL }}{{ end }}" data-lightbox-caption="{{ $lightboxCaption }}">
+    {{ partial "image.html" (dict "src" $src "alt" ($alt | default $title) "page" .Page "isLCP" false "sizes" "(max-width: 768px) 100vw, 760px") }}
+  </div>
+  {{- with $displayCaption }}
+    <figcaption class="kanso-figcaption t-caption">{{ . }}</figcaption>
+  {{- end }}
+</figure>

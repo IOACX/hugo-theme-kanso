@@ -1,0 +1,134 @@
+{{- $cfg := partialCached "kanso/config.html" . site.Language.Lang -}}
+{{- if and (reflect.IsMap site.Params.injector) site.Params.injector.head_begin }}
+  {{ site.Params.injector.head_begin | safeHTML }}
+{{- end }}
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)" />
+
+<!-- SEO: TDK, Canonical, Robots, Open Graph, Twitter Cards & LCP Preload / Preconnect -->
+{{ partial "seo/meta.html" . }}
+
+{{- range $cfg.preconnectOrigins }}
+<link rel="preconnect" href="{{ . }}" crossorigin />
+<link rel="dns-prefetch" href="{{ . }}" />
+{{- end }}
+
+<!-- RSS Feed Discovery -->
+{{ range .AlternativeOutputFormats -}}
+  {{ if eq .MediaType.Type "application/rss+xml" }}
+    <link rel="{{ .Rel }}" type="{{ .MediaType.Type }}" href="{{ .Permalink }}" title="{{ site.Title }}" />
+  {{ end }}
+{{ end -}}
+
+<!-- Favicon -->
+{{- if fileExists "static/favicon.ico" }}
+<link rel="icon" href="{{ "favicon.ico" | relURL }}" />
+{{- else if site.Params.favicon }}
+<link rel="icon" href="{{ site.Params.favicon | relURL }}" />
+{{- end }}
+
+<!-- Anti-FOUC Theme Initialization (Before CSS Paint) -->
+<script>
+(function () {
+  var mode = {{ site.Params.kansoAppearance | default "auto" | lower }};
+  var saved;
+  try { saved = localStorage.getItem('kanso-theme'); } catch (e) {}
+  var choice = saved === 'dark' || saved === 'light' ? saved : mode;
+  var isDark = choice === 'dark' || (choice !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.kansoAppearance = mode;
+  document.documentElement.classList.toggle('dark', !!isDark);
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+})();
+</script>
+
+{{- if $cfg.i18nEnable }}
+<!-- Anti-FOUC UI Language Preference Initialization -->
+<script>
+(function () {
+  try {
+    var def = '{{ $cfg.effectiveLang }}';
+    var auto = {{ if $cfg.i18nAutoDetect }}true{{ else }}false{{ end }};
+    var saved = localStorage.getItem('kanso-lang');
+    var target = saved;
+    if (!target && auto) {
+      var nav = ((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
+      if (nav.indexOf('zh') === 0) target = 'zh-cn';
+      else if (nav.indexOf('en') === 0) target = 'en';
+    }
+    if (target === 'zh-cn' || target === 'en') {
+      document.documentElement.setAttribute('data-lang', target);
+      document.documentElement.lang = target === 'zh-cn' ? 'zh-CN' : 'en';
+      if (target !== def) window.__kansoInitialLang = target;
+    }
+  } catch (e) {}
+})();
+</script>
+{{- end }}
+
+<!-- Hugo Pipes: Concat & Minify Pure CSS (Inlined by default for 0 render-blocking CSS requests & instant LCP) -->
+{{- $tokens := resources.Get "css/tokens.css" -}}
+{{- $main   := resources.Get "css/main.css" -}}
+{{- $style  := slice $tokens $main | resources.Concat "css/kanso.css" | minify | fingerprint -}}
+{{- if $cfg.inlineCSS }}
+<style>{{ $style.Content | safeCSS }}</style>
+{{- else }}
+<link rel="stylesheet" href="{{ $style.RelPermalink }}" integrity="{{ $style.Data.Integrity }}" crossorigin="anonymous" />
+{{- end }}
+
+<!-- Non-Render-Blocking WebFonts (media=print swap; 0ms LCP impact, configurable via performance.webFonts) -->
+{{- if eq $cfg.webFonts "async" }}
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+  media="print"
+  onload="this.media='all'"
+/>
+<noscript>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+</noscript>
+{{- else if eq $cfg.webFonts "blocking" }}
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+{{- end }}
+
+<!-- JSON-LD Structured Data (Schema.org @graph) -->
+{{ partial "seo/jsonld.html" . }}
+
+<!-- Google AdSense Global Script (Deferred until idle/interaction by default to protect Mobile LCP < 2.5s) -->
+{{- if and $cfg.adsenseEnable $cfg.adsenseClient }}
+  {{- if $cfg.deferAdsense }}
+<script>
+(function () {
+  var loaded = false;
+  function loadAds() {
+    if (loaded) return;
+    loaded = true;
+    var s = document.createElement('script');
+    s.async = true;
+    s.crossOrigin = 'anonymous';
+    s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ $cfg.adsenseClient }}';
+    document.head.appendChild(s);
+  }
+  ['scroll', 'pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+    window.addEventListener(ev, loadAds, { once: true, passive: true });
+  });
+  window.addEventListener('load', function () {
+    if ('requestIdleCallback' in window) requestIdleCallback(loadAds, { timeout: 2200 });
+    else setTimeout(loadAds, 1600);
+  }, { once: true });
+})();
+</script>
+  {{- else }}
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ $cfg.adsenseClient }}" crossorigin="anonymous"></script>
+  {{- end }}
+{{- end }}
+
+<!-- Custom Head End Injector (Ad JS / Analytics / Verification) -->
+{{- if and (reflect.IsMap site.Params.injector) site.Params.injector.head_end }}
+  {{ site.Params.injector.head_end | safeHTML }}
+{{- end }}

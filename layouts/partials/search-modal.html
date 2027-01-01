@@ -1,0 +1,78 @@
+{{- $cfg := partialCached "kanso/config.html" . site.Language.Lang -}}
+{{- $mainSections := site.Params.mainSections | default (slice "posts") -}}
+{{- $posts := where site.RegularPages "Section" "in" $mainSections -}}
+{{- if eq (len $posts) 0 -}}{{- $posts = site.RegularPages -}}{{- end -}}
+{{- $shards := partialCached "kanso/search-shards.html" . site.Language.Lang -}}
+{{- $workerRes := resources.Get "js/search-worker.js" | minify | fingerprint -}}
+
+{{- $pageBadge := partial "kanso/t.html" (dict "key" "search_badge_page" "default" "Page") -}}
+{{- $quickLinks := slice
+  (dict "title" (partial "kanso/t.html" (dict "key" "search_quick_archives_title" "default" "Post Archives")) "sub" (partial "kanso/t.html" (dict "key" "search_quick_archives_sub" "default" "Full chronological writing timeline")) "badge" $pageBadge "titleKey" "search_quick_archives_title" "subKey" "search_quick_archives_sub" "badgeKey" "search_badge_page" "url" ("/archives/" | relLangURL))
+  (dict "title" (partial "kanso/t.html" (dict "key" "search_quick_friends_title" "default" "Friends")) "sub" (partial "kanso/t.html" (dict "key" "search_quick_friends_sub" "default" "Independent blogs worth reading")) "badge" $pageBadge "titleKey" "search_quick_friends_title" "subKey" "search_quick_friends_sub" "badgeKey" "search_badge_page" "url" ("/friends/" | relLangURL))
+  (dict "title" (partial "kanso/t.html" (dict "key" "search_quick_about_title" "default" "About")) "sub" (partial "kanso/t.html" (dict "key" "search_quick_about_sub" "default" "Blog philosophy, tech stack & changelog")) "badge" $pageBadge "titleKey" "search_quick_about_title" "subKey" "search_quick_about_sub" "badgeKey" "search_badge_page" "url" ("/about/" | relLangURL))
+-}}
+
+{{- if $cfg.showSearch }}
+<div
+  id="kanso-search-modal"
+  class="kanso-modal-backdrop"
+  role="dialog"
+  aria-modal="true"
+  aria-hidden="true"
+  data-i18n-aria="search_btn_aria"
+  aria-label="{{ partial "kanso/t.html" (dict "key" "search_btn_aria" "default" "Search posts") }}"
+  data-manifest-url="{{ $shards.manifestURL }}"
+  data-worker-url="{{ if $cfg.searchWorker }}{{ $workerRes.RelPermalink }}{{ end }}"
+  data-total-posts="{{ $shards.total }}"
+  data-fulltext="{{ if $cfg.searchFullText }}true{{ else }}false{{ end }}"
+  data-fuzzy="{{ if $cfg.searchFuzzy }}true{{ else }}false{{ end }}"
+  data-max-results="{{ $cfg.searchMaxResults }}"
+  data-recent-limit="{{ $cfg.searchRecentLimit }}"
+>
+  <div class="kanso-search-dialog">
+    <div class="kanso-search-bar">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"></circle>
+        <path d="m21 21-4.3-4.3"></path>
+      </svg>
+      <input
+        id="kanso-search-input"
+        type="search"
+        autocomplete="off"
+        data-i18n-placeholder="search_input_placeholder"
+        placeholder="{{ partial "kanso/t.html" (dict "key" "search_input_placeholder" "default" "Full-text search: titles, body, categories, or tags...") }}"
+        class="kanso-search-input t-base"
+      />
+      <button type="button" data-close-search class="kanso-esc-btn t-micro font-mono">ESC</button>
+    </div>
+
+    <!-- Search Category Filter Bar -->
+    {{- if $cfg.searchCategoryFilter }}
+    {{- with site.Taxonomies.categories }}
+    <div id="kanso-search-cats" class="kanso-search-cats" role="group" data-i18n-aria="search_filter_cat_aria" aria-label="{{ partial "kanso/t.html" (dict "key" "search_filter_cat_aria" "default" "Filter search by category") }}">
+      <button type="button" class="kanso-search-cat-pill t-micro is-active" data-search-cat="">
+        <span data-i18n="search_cat_all">{{ partial "kanso/t.html" (dict "key" "search_cat_all" "default" "All") }}</span>
+        <span class="kanso-search-cat-cnt font-mono tabular-nums-strict">{{ len $posts }}</span>
+      </button>
+      {{- range first $cfg.searchCategoryLimit .ByCount }}
+        <button type="button" class="kanso-search-cat-pill t-micro" data-search-cat="{{ .Page.LinkTitle }}">
+          <span>{{ .Page.LinkTitle }}</span>
+          <span class="kanso-search-cat-cnt font-mono tabular-nums-strict">{{ .Count }}</span>
+        </button>
+      {{- end }}
+    </div>
+    {{- end }}
+    {{- end }}
+
+    <!-- Recent Search History -->
+    <div id="kanso-search-recent" class="kanso-search-recent" hidden></div>
+
+    <div id="kanso-search-results" class="kanso-search-results"></div>
+    <div class="kanso-search-footer t-micro font-mono">
+      <span id="kanso-search-count" class="tabular-nums-strict"></span>
+      <span data-i18n="search_footer_keys">{{ partial "kanso/t.html" (dict "key" "search_footer_keys" "default" "↑↓ Navigate · Enter Open · ESC Close") }}</span>
+    </div>
+  </div>
+  <script id="kanso-search-quick" type="application/json">{{ $quickLinks | jsonify | safeJS }}</script>
+</div>
+{{- end }}

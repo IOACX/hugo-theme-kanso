@@ -1,0 +1,98 @@
+{{- $cfg := partialCached "kanso/config.html" . site.Language.Lang -}}
+{{- $paginator := .Paginate .Pages -}}
+{{- $isCat := eq .Data.Singular "category" -}}
+{{- $isTag := eq .Data.Singular "tag" -}}
+{{- $currentTitle := .LinkTitle | default .Title -}}
+{{- $catLimit := $cfg.categoryFilterLimit -}}
+
+<!-- Semantic Single H1 for Term / List SEO -->
+<h1 class="kanso-sr-only">
+  {{- if $isCat -}}{{ partial "kanso/t.html" (dict "key" "term_category_prefix" "default" "Category: ") }}{{ $currentTitle }}
+  {{- else if $isTag -}}{{ partial "kanso/t.html" (dict "key" "term_tag_prefix" "default" "Tag: #") }}{{ $currentTitle }}
+  {{- else -}}{{ $currentTitle }}
+  {{- end -}}
+</h1>
+
+<div class="kanso-grid-12">
+  <section class="kanso-col-main kanso-feed-column" aria-label="{{ partial "kanso/t.html" (dict "key" "post_list_aria" "default" "Posts") }}" data-i18n-aria="post_list_aria">
+    <!-- Category / Tag Filter Bar (Default Top 6 Popular Categories, Rest Smoothly Collapsed) -->
+    {{- $cats := slice -}}
+    {{- with site.Taxonomies.categories -}}{{- $cats = .ByCount -}}{{- end -}}
+    {{- $primaryCats := first $catLimit $cats -}}
+    {{- $extraCats := after $catLimit $cats -}}
+    {{- $activeExtra := false -}}
+    {{- range $extraCats -}}
+      {{- if and $isCat (eq (lower .Page.LinkTitle) (lower $currentTitle)) -}}
+        {{- $activeExtra = . -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $filteredExtra := slice -}}
+    {{- range $extraCats -}}
+      {{- if not (and $isCat (eq (lower .Page.LinkTitle) (lower $currentTitle))) -}}
+        {{- $filteredExtra = $filteredExtra | append . -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $hasExtra := gt (len $filteredExtra) 0 -}}
+    {{- $extraCount := len $filteredExtra -}}
+
+    <div class="kanso-filter-bar" data-filter-bar>
+      <div class="kanso-filter-top">
+        <div class="kanso-filter-pills">
+          <a href="{{ "" | relLangURL }}" class="kanso-pill t-caption{{ if and (not $isCat) (not $isTag) }} is-active{{ end }}" data-i18n="filter_all_posts">{{ partial "kanso/t.html" (dict "key" "filter_all_posts" "default" "All Posts") }}</a>
+          {{- range $primaryCats }}
+            {{- $activeCat := and $isCat (eq (lower .Page.LinkTitle) (lower $currentTitle)) -}}
+            <a href="{{ .Page.RelPermalink }}" class="kanso-pill t-caption{{ if $activeCat }} is-active{{ end }}">{{ .Page.LinkTitle }}</a>
+          {{- end }}
+          {{- if $activeExtra }}
+            <a href="{{ $activeExtra.Page.RelPermalink }}" class="kanso-pill t-caption is-active">{{ $activeExtra.Page.LinkTitle }}</a>
+          {{- end }}
+          {{- if $hasExtra }}
+            <button type="button" class="kanso-pill kanso-cat-toggle t-caption" data-toggle-categories data-extra-count="{{ $extraCount }}" aria-expanded="false">
+              <span data-toggle-label>{{ partial "kanso/t.html" (dict "key" "filter_more_categories" "args" (dict "Count" $extraCount) "default" (printf "More (+%d)" $extraCount)) }}</span>
+              <span class="kanso-cat-toggle-arrow" aria-hidden="true">▾</span>
+            </button>
+          {{- end }}
+        </div>
+
+        <div class="kanso-filter-meta">
+          {{- if $isTag }}
+            <span class="kanso-active-tag t-caption font-mono">
+              <span>#{{ $currentTitle }}</span>
+              <a href="{{ "" | relLangURL }}" class="kanso-active-tag-clear" data-i18n-title="filter_clear_tag" data-i18n-aria="filter_clear_tag" title="{{ partial "kanso/t.html" (dict "key" "filter_clear_tag" "default" "Clear tag filter") }}" aria-label="{{ partial "kanso/t.html" (dict "key" "filter_clear_tag" "default" "Clear tag filter") }}">×</a>
+            </span>
+          {{- end }}
+          <span class="kanso-count-label t-caption tabular-nums-strict" data-i18n="posts_total_count" data-i18n-vars='{{ dict "Count" (len .Pages) | jsonify }}'>{{ partial "kanso/t.html" (dict "key" "posts_total_count" "args" (dict "Count" (len .Pages)) "default" (printf "%d posts" (len .Pages))) }}</span>
+        </div>
+      </div>
+
+      {{- if $hasExtra }}
+      <div class="kanso-cat-extra-drawer" aria-hidden="true">
+        <div class="kanso-cat-extra-inner">
+          {{- range $filteredExtra }}
+            <a href="{{ .Page.RelPermalink }}" class="kanso-pill t-caption">{{ .Page.LinkTitle }}</a>
+          {{- end }}
+        </div>
+      </div>
+      {{- end }}
+    </div>
+
+    <!-- Post Cards -->
+    <div class="kanso-post-list">
+      {{- range $idx, $page := $paginator.Pages }}
+        {{ partial "post-card.html" (dict "page" $page "isLCP" (eq $idx 0)) }}
+      {{- else }}
+        <div class="kanso-widget" style="text-align:center;padding:2.5rem;">
+          <p class="t-sm" style="color:var(--text-muted);" data-i18n="posts_empty_term">{{ partial "kanso/t.html" (dict "key" "posts_empty_term" "default" "No posts found in this category or tag.") }}</p>
+        </div>
+      {{- end }}
+    </div>
+
+    {{ partial "pagination.html" $paginator }}
+  </section>
+
+  <!-- Right Sidebar -->
+  <aside class="kanso-col-side kanso-sidebar" aria-label="{{ partial "kanso/t.html" (dict "key" "sidebar_aria" "default" "Sidebar") }}" data-i18n-aria="sidebar_aria">
+    {{ partial "author-card.html" . }}
+    {{ partial "sidebar.html" (dict "page" . "context" "home") }}
+  </aside>
+</div>

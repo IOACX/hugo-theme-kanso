@@ -1,0 +1,15 @@
+{{- $cfg := partialCached "kanso/config.html" .Page site.Language.Lang -}}
+{{- $slot := strings.TrimSpace (printf "%v" (.Get "slot" | default $cfg.adsenseInArticleSlot)) -}}
+{{- if and $cfg.adsenseEnable $cfg.adsenseInArticle $cfg.adsenseClient $slot }}
+<aside class="kanso-in-article-ad" aria-label="{{ partial "kanso/t.html" (dict "key" "ad_aria" "default" "Advertisement") }}" data-i18n-aria="ad_aria">
+  <div class="kanso-in-article-ad-box">
+    <ins class="adsbygoogle"
+         style="display:block; text-align:center;"
+         data-ad-layout="in-article"
+         data-ad-format="fluid"
+         data-ad-client="{{ $cfg.adsenseClient }}"
+         data-ad-slot="{{ $slot }}"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </div>
+</aside>
+{{- end -}}

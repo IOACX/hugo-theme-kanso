@@ -1,0 +1,16 @@
+{{ define "main" }}
+<section class="kanso-404">
+  <span class="kanso-cat-badge t-caption font-mono">404 · NOT FOUND</span>
+  <h1 class="t-h1" style="font-weight:700;color:var(--text-heading);" data-i18n="not_found_title">{{ partial "kanso/t.html" (dict "key" "not_found_title" "default" "Page Lost in the Digital Garden") }}</h1>
+  <p class="t-lead" style="color:var(--text-secondary);" data-i18n="not_found_desc">
+    {{ partial "kanso/t.html" (dict "key" "not_found_desc" "default" "The link you followed may have moved or no longer exists. Return home or open search below.") }}
+  </p>
+  <div class="kanso-404-actions">
+    <a href="{{ "" | relLangURL }}" class="kanso-btn kanso-btn-primary t-sm" data-i18n="not_found_home">{{ partial "kanso/t.html" (dict "key" "not_found_home" "default" "Back to Home") }}</a>
+    <button type="button" data-open-search class="kanso-btn kanso-btn-secondary t-sm">
+      <span data-i18n="not_found_search_label">{{ partial "kanso/t.html" (dict "key" "not_found_search_label" "default" "Search Posts") }}</span>
+      <kbd class="kanso-inline-kbd t-micro font-mono" data-shortcut-kbd>Ctrl + K</kbd>
+    </button>
+  </div>
+</section>
+{{ end }}

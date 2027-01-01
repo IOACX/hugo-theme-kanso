@@ -1,0 +1,44 @@
+<!-- Image Lightbox Modal (Keyboard Prev/Next + Zoom Controls + Caption) -->
+<div
+  id="kanso-lightbox"
+  class="kanso-lightbox"
+  role="dialog"
+  aria-modal="true"
+  aria-hidden="true"
+  data-i18n-aria="lightbox_aria"
+  aria-label="{{ partial "kanso/t.html" (dict "key" "lightbox_aria" "default" "Image preview") }}"
+>
+  <div class="kanso-lightbox-inner">
+    <div class="kanso-lightbox-actions">
+      <div class="kanso-lightbox-zoom-group" role="group" data-i18n-aria="lightbox_zoom_aria" aria-label="{{ partial "kanso/t.html" (dict "key" "lightbox_zoom_aria" "default" "Zoom controls") }}">
+        <button type="button" id="kanso-lightbox-zoom-out" class="kanso-lightbox-btn t-caption font-mono" data-i18n-title="lightbox_zoom_out" data-i18n-aria="lightbox_zoom_out" title="{{ partial "kanso/t.html" (dict "key" "lightbox_zoom_out" "default" "Zoom out (-)") }}" aria-label="{{ partial "kanso/t.html" (dict "key" "lightbox_zoom_out" "default" "Zoom out") }}">−</button>
+        <button type="button" id="kanso-lightbox-zoom-reset" class="kanso-lightbox-btn kanso-lightbox-zoom-label t-caption font-mono tabular-nums-strict" data-i18n-title="lightbox_zoom_reset" title="{{ partial "kanso/t.html" (dict "key" "lightbox_zoom_reset" "default" "Reset zoom (0)") }}">100%</button>
+        <button type="button" id="kanso-lightbox-zoom-in" class="kanso-lightbox-btn t-caption font-mono" data-i18n-title="lightbox_zoom_in" data-i18n-aria="lightbox_zoom_in" title="{{ partial "kanso/t.html" (dict "key" "lightbox_zoom_in" "default" "Zoom in (+)") }}" aria-label="{{ partial "kanso/t.html" (dict "key" "lightbox_zoom_in" "default" "Zoom in") }}">+</button>
+        <span id="kanso-lightbox-counter" class="kanso-lightbox-counter t-caption font-mono tabular-nums-strict" hidden></span>
+      </div>
+      <button type="button" id="kanso-lightbox-close" class="kanso-lightbox-close t-caption font-mono" data-i18n="lightbox_close">
+        {{ partial "kanso/t.html" (dict "key" "lightbox_close" "default" "Close (ESC)") }}
+      </button>
+    </div>
+    <div class="kanso-lightbox-viewport">
+      <button type="button" id="kanso-lightbox-prev" class="kanso-lightbox-nav is-prev" data-i18n-title="lightbox_prev" data-i18n-aria="lightbox_prev" title="{{ partial "kanso/t.html" (dict "key" "lightbox_prev" "default" "Previous image (←)") }}" aria-label="{{ partial "kanso/t.html" (dict "key" "lightbox_prev" "default" "Previous image") }}" hidden>
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+      </button>
+      <div id="kanso-lightbox-stage" class="kanso-lightbox-stage">
+        <img id="kanso-lightbox-img" src="" data-i18n-alt="lightbox_aria" alt="{{ partial "kanso/t.html" (dict "key" "lightbox_aria" "default" "Image preview") }}" />
+      </div>
+      <button type="button" id="kanso-lightbox-next" class="kanso-lightbox-nav is-next" data-i18n-title="lightbox_next" data-i18n-aria="lightbox_next" title="{{ partial "kanso/t.html" (dict "key" "lightbox_next" "default" "Next image (→)") }}" aria-label="{{ partial "kanso/t.html" (dict "key" "lightbox_next" "default" "Next image") }}" hidden>
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+      </button>
+    </div>
+    <p id="kanso-lightbox-caption" class="kanso-lightbox-caption t-caption"></p>
+  </div>
+</div>
+
+<!-- Non-blocking Toast Notification -->
+<div id="kanso-toast" class="kanso-toast" role="status" aria-live="polite">
+  <div class="kanso-toast-inner t-sm">
+    <span class="kanso-toast-dot" aria-hidden="true"></span>
+    <span id="kanso-toast-msg">{{ partial "kanso/t.html" (dict "key" "toast_copied" "default" "Copied to clipboard") }}</span>
+  </div>
+</div>

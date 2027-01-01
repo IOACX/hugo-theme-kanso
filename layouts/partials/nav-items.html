@@ -1,0 +1,115 @@
+{{- /* =========================================================================
+     Resolve Customizable, Reorderable & Deduplicated Navigation Items
+     Priority:
+       1. site.Params.nav (ordered array in params.yml / hugo.toml)
+       2. site.Menus.main (standard Hugo menu fallback)
+     Supports explicit i18nKey and auto-maps built-in routes (/, /archives/,
+     /friends/, /about/) when their label matches default ZH/EN names so
+     runtime language switching works with zero breaking config changes.
+     ========================================================================= */ -}}
+{{- $items := slice -}}
+{{- $seen := dict -}}
+{{- $builtinRoutes := dict
+  "/" (dict "key" "nav_home" "defaults" (slice "首页" "home"))
+  "/archives" (dict "key" "nav_archives" "defaults" (slice "归档" "archives"))
+  "/friends" (dict "key" "nav_friends" "defaults" (slice "友链" "友情链接" "friends"))
+  "/about" (dict "key" "nav_about" "defaults" (slice "关于" "about"))
+-}}
+{{- $rawNav := site.Params.nav -}}
+{{- if and $rawNav (reflect.IsSlice $rawNav) (gt (len $rawNav) 0) -}}
+  {{- range $idx, $item := $rawNav -}}
+    {{- if and (reflect.IsMap $item) (ne $item.enabled false) -}}
+      {{- $rawURL := printf "%v" ($item.url | default "/") -}}
+      {{- $isExternal := or (eq $item.external true) (hasPrefix $rawURL "http://") (hasPrefix $rawURL "https://") (hasPrefix $rawURL "mailto:") -}}
+      {{- $href := $rawURL -}}
+      {{- if not $isExternal -}}
+        {{- $href = $rawURL | relLangURL -}}
+      {{- end -}}
+      {{- $normKey := lower (strings.TrimRight "/" $href) -}}
+      {{- if eq $normKey "" -}}{{- $normKey = "/" -}}{{- end -}}
+      {{- $rawRoute := lower (strings.TrimRight "/" $rawURL) -}}
+      {{- if eq $rawRoute "" -}}{{- $rawRoute = "/" -}}{{- end -}}
+      {{- $name := printf "%v" ($item.name | default "") -}}
+      {{- $i18nKey := "" -}}
+      {{- with $item.i18nKey -}}{{- $i18nKey = printf "%v" . -}}{{- end -}}
+      {{- if and (not $i18nKey) (not $isExternal) (isset $builtinRoutes $rawRoute) -}}
+        {{- $meta := index $builtinRoutes $rawRoute -}}
+        {{- if or (not $name) (in $meta.defaults (lower $name)) -}}
+          {{- $i18nKey = $meta.key -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if $i18nKey -}}
+        {{- $translated := partial "kanso/t.html" (dict "key" $i18nKey "default" $name) -}}
+        {{- if $translated -}}{{- $name = $translated -}}{{- end -}}
+      {{- end -}}
+      {{- $weight := mul (add $idx 1) 10 -}}
+      {{- if isset $item "weight" -}}
+        {{- $weight = int $item.weight -}}
+      {{- end -}}
+      {{- $showInFooter := ne $rawURL "/" -}}
+      {{- if isset $item "footer" -}}
+        {{- $showInFooter = eq $item.footer true -}}
+      {{- end -}}
+      {{- if and $name (not (isset $seen $normKey)) -}}
+        {{- $seen = merge $seen (dict $normKey true) -}}
+        {{- $items = $items | append (dict
+          "name" $name
+          "url" $href
+          "rawURL" $rawURL
+          "external" $isExternal
+          "weight" $weight
+          "footer" $showInFooter
+          "identifier" ($item.identifier | default "")
+          "i18nKey" $i18nKey
+        ) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $items = sort $items "weight" "asc" -}}
+{{- else -}}
+  {{- range $idx, $entry := site.Menus.main -}}
+    {{- $rawURL := $entry.URL -}}
+    {{- $isExternal := or (hasPrefix $rawURL "http://") (hasPrefix $rawURL "https://") (hasPrefix $rawURL "mailto:") -}}
+    {{- $href := $rawURL -}}
+    {{- if not $isExternal -}}
+      {{- $href = $rawURL | relLangURL -}}
+    {{- end -}}
+    {{- $normKey := lower (strings.TrimRight "/" $href) -}}
+    {{- if eq $normKey "" -}}{{- $normKey = "/" -}}{{- end -}}
+    {{- $rawRoute := lower (strings.TrimRight "/" $rawURL) -}}
+    {{- if eq $rawRoute "" -}}{{- $rawRoute = "/" -}}{{- end -}}
+    {{- $name := $entry.Name -}}
+    {{- $i18nKey := "" -}}
+    {{- with $entry.Params.i18nKey -}}{{- $i18nKey = printf "%v" . -}}{{- end -}}
+    {{- if and (not $i18nKey) (not $isExternal) (isset $builtinRoutes $rawRoute) -}}
+      {{- $meta := index $builtinRoutes $rawRoute -}}
+      {{- if or (not $name) (in $meta.defaults (lower $name)) -}}
+        {{- $i18nKey = $meta.key -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if $i18nKey -}}
+      {{- $translated := partial "kanso/t.html" (dict "key" $i18nKey "default" $name) -}}
+      {{- if $translated -}}{{- $name = $translated -}}{{- end -}}
+    {{- end -}}
+    {{- $weight := $entry.Weight | default (mul (add $idx 1) 10) -}}
+    {{- $showInFooter := ne $rawURL "/" -}}
+    {{- if isset $entry.Params "footer" -}}
+      {{- $showInFooter = eq $entry.Params.footer true -}}
+    {{- end -}}
+    {{- if and $name (not (isset $seen $normKey)) -}}
+      {{- $seen = merge $seen (dict $normKey true) -}}
+      {{- $items = $items | append (dict
+        "name" $name
+        "url" $href
+        "rawURL" $rawURL
+        "external" $isExternal
+        "weight" $weight
+        "footer" $showInFooter
+        "identifier" ($entry.Identifier | default "")
+        "i18nKey" $i18nKey
+        "menuEntry" $entry
+      ) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $items -}}

@@ -1,0 +1,40 @@
+{{- /* =========================================================================
+     Kanso Localized String Helper
+     Honors [params.i18n].defaultLanguage override (via hugo.Data.i18n) when it
+     differs from hugo.toml defaultContentLanguage; otherwise delegates to
+     Hugo's native T function so site-level i18n/*.yaml overrides still apply.
+     Usage:
+       partial "kanso/t.html" (dict "key" "nav_home" "default" "Home")
+       partial "kanso/t.html" (dict "key" "posts_total_count" "args" (dict "Count" 10) "default" "10 posts")
+     ========================================================================= */ -}}
+{{- $key := printf "%v" (.key | default "") -}}
+{{- $args := dict -}}
+{{- with .args -}}{{- if reflect.IsMap . -}}{{- $args = . -}}{{- end -}}{{- end -}}
+{{- $default := "" -}}
+{{- if isset . "default" -}}{{- $default = printf "%v" .default -}}{{- end -}}
+{{- $cfg := partialCached "kanso/config.html" site.Home site.Language.Lang -}}
+{{- $out := "" -}}
+
+{{- if and $cfg.i18nDefaultLang (ne $cfg.i18nDefaultLang $cfg.hugoLangNorm) -}}
+  {{- $packs := hugo.Data.i18n | default dict -}}
+  {{- $pack := index $packs $cfg.i18nDefaultLang -}}
+  {{- if and (reflect.IsMap $pack) (isset $pack $key) -}}
+    {{- $out = printf "%v" (index $pack $key) -}}
+    {{- range $k, $v := $args -}}
+      {{- $val := printf "%v" $v -}}
+      {{- $out = replace $out (printf "{{ .%s }}" $k) $val -}}
+      {{- $out = replace $out (printf "{{.%s}}" $k) $val -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if not $out -}}
+  {{- if gt (len $args) 0 -}}
+    {{- $out = T $key $args -}}
+  {{- else -}}
+    {{- $out = T $key -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if not $out -}}{{- $out = $default -}}{{- end -}}
+{{- return $out -}}

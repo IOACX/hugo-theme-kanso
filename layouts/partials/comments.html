@@ -1,0 +1,72 @@
+{{- $cfg := partialCached "kanso/config.html" . site.Language.Lang -}}
+{{- $comments := site.Params.comments -}}
+{{- $defaultLang := $cfg.htmlLang -}}
+{{- if and (reflect.IsMap $comments) $comments.enable (ne .Params.comments false) -}}
+  {{- $provider := lower ($comments.provider | default "giscus") -}}
+  <section id="article-comments" class="kanso-comments" aria-label="{{ partial "kanso/t.html" (dict "key" "comments_aria" "default" "Comments") }}" data-i18n-aria="comments_aria">
+    <div class="kanso-comments-header">
+      <h2 class="kanso-comments-title t-h3" data-i18n="comments_title">{{ partial "kanso/t.html" (dict "key" "comments_title" "default" "Comments") }}</h2>
+      <span class="kanso-comments-provider t-micro font-mono">{{ $provider }}</span>
+    </div>
+
+    {{- if eq $provider "giscus" -}}
+      {{- $g := $comments.giscus -}}
+      <div id="kanso-giscus-container"></div>
+      <script>
+        (function () {
+          var container = document.getElementById('kanso-giscus-container');
+          if (!container) return;
+          var isDark = document.documentElement.classList.contains('dark');
+          var s = document.createElement('script');
+          s.src = 'https://giscus.app/client.js';
+          s.async = true;
+          s.crossOrigin = 'anonymous';
+          s.setAttribute('data-repo', '{{ $g.repo | default "" }}');
+          s.setAttribute('data-repo-id', '{{ $g.repoId | default "" }}');
+          s.setAttribute('data-category', '{{ $g.category | default "Announcements" }}');
+          s.setAttribute('data-category-id', '{{ $g.categoryId | default "" }}');
+          s.setAttribute('data-mapping', '{{ $g.mapping | default "pathname" }}');
+          s.setAttribute('data-strict', '{{ $g.strict | default "0" }}');
+          s.setAttribute('data-reactions-enabled', '{{ $g.reactionsEnabled | default "1" }}');
+          s.setAttribute('data-emit-metadata', '{{ $g.emitMetadata | default "0" }}');
+          s.setAttribute('data-input-position', '{{ $g.inputPosition | default "top" }}');
+          s.setAttribute('data-theme', isDark ? 'dark' : 'light');
+          s.setAttribute('data-lang', '{{ $g.lang | default $defaultLang }}');
+          container.appendChild(s);
+        })();
+      </script>
+
+    {{- else if eq $provider "waline" -}}
+      {{- $w := $comments.waline -}}
+      <link rel="stylesheet" href="https://unpkg.com/@waline/client@v3/dist/waline.css" />
+      <div id="kanso-waline"></div>
+      <script type="module">
+        import { init } from 'https://unpkg.com/@waline/client@v3/dist/waline.js';
+        init({
+          el: '#kanso-waline',
+          serverURL: '{{ $w.serverURL | default "" }}',
+          lang: '{{ $w.lang | default $defaultLang }}',
+          pageview: {{ if $w.pageview }}true{{ else }}false{{ end }},
+          dark: 'html.dark'
+        });
+      </script>
+
+    {{- else if eq $provider "twikoo" -}}
+      {{- $t := $comments.twikoo -}}
+      <div id="tcomment"></div>
+      <script src="https://cdn.jsdelivr.net/npm/twikoo@1.6.39/dist/twikoo.all.min.js" defer></script>
+      <script>
+        window.addEventListener('DOMContentLoaded', function () {
+          if (typeof twikoo !== 'undefined') {
+            twikoo.init({
+              envId: '{{ $t.envId | default "" }}',
+              el: '#tcomment',
+              {{- with $t.region }}region: '{{ . }}',{{ end }}
+              lang: '{{ $t.lang | default $defaultLang }}'
+            });
+          }
+        });
+      </script>
+    {{- end -}}
+  </section>
+{{- end -}}

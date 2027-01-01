@@ -1,0 +1,135 @@
+{{- $currentPage := . -}}
+{{- $cfg := partialCached "kanso/config.html" . site.Language.Lang -}}
+{{- $navItems := partial "nav-items.html" . -}}
+{{- $siteIcon := "" -}}
+{{- with site.Params.siteIcon -}}
+  {{- if eq (printf "%T" .) "string" -}}{{- $siteIcon = . -}}{{- end -}}
+{{- else -}}
+  {{- with site.Params.favicon -}}
+    {{- if eq (printf "%T" .) "string" -}}{{- $siteIcon = . -}}{{- end -}}
+  {{- else -}}
+    {{- with site.Params.avatar -}}
+      {{- if eq (printf "%T" .) "string" -}}{{- $siteIcon = . -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $subtitle := "" -}}
+{{- with site.Params.subtitle -}}
+  {{- if reflect.IsMap . -}}
+    {{- $subtitle = .text | default "" -}}
+  {{- else if eq (printf "%T" .) "string" -}}
+    {{- $subtitle = . -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $subtitle -}}
+  {{- $subtitle = site.Params.description | default site.Params.tagline | default "" -}}
+{{- end -}}
+
+{{- $rssURL := "/index.xml" | relLangURL -}}
+{{- with site.Home.OutputFormats.Get "RSS" -}}
+  {{- $rssURL = .RelPermalink -}}
+{{- end -}}
+{{- $searchAria := partial "kanso/t.html" (dict "key" "search_btn_aria" "default" "Search posts") -}}
+{{- $rssTitle := partial "kanso/t.html" (dict "key" "rss_title" "default" "RSS Feed") -}}
+{{- $rssAria := partial "kanso/t.html" (dict "key" "rss_aria" "default" "Subscribe via RSS") -}}
+{{- $themeTitle := partial "kanso/t.html" (dict "key" "toggle_theme_title" "default" "Toggle light/dark theme") -}}
+{{- $themeAria := partial "kanso/t.html" (dict "key" "toggle_theme_aria" "default" "Toggle light/dark theme") -}}
+{{- $langShort := partial "kanso/t.html" (dict "key" "lang_toggle_short" "default" "EN") -}}
+{{- $langTitle := partial "kanso/t.html" (dict "key" "lang_toggle_title" "default" "Switch language") -}}
+{{- $langAria := partial "kanso/t.html" (dict "key" "lang_toggle_aria" "default" "Switch interface language") -}}
+
+<header class="kanso-header" role="banner">
+  <div class="kanso-header-inner">
+    <!-- Brand Logo -->
+    <a href="{{ "" | relLangURL }}" class="kanso-brand" aria-label="{{ site.Title }}">
+      <span class="kanso-brand-mark{{ if $siteIcon }} has-icon{{ end }}">
+        {{- if $siteIcon -}}
+          <img src="{{ $siteIcon | relURL }}" alt="{{ site.Title }}" width="32" height="32" decoding="async" fetchpriority="low" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'" />
+          <span style="display:none;">{{ site.Params.brandLogo | default (substr site.Title 0 1) }}</span>
+        {{- else -}}
+          <span>{{ site.Params.brandLogo | default (substr site.Title 0 1) }}</span>
+        {{- end -}}
+      </span>
+      <div class="kanso-brand-text">
+        <div class="kanso-brand-title">{{ site.Title }}</div>
+        {{- with $subtitle }}
+          <div class="kanso-brand-tagline t-micro">{{ . }}</div>
+        {{- end }}
+      </div>
+    </a>
+
+    <!-- Single Responsive Primary Navigation (No Duplicate Nav DOM) -->
+    <nav class="kanso-nav" aria-label="{{ partial "kanso/t.html" (dict "key" "nav_primary_aria" "default" "Primary navigation") }}" data-i18n-aria="nav_primary_aria">
+      {{- range $navItems }}
+        {{- $isActive := false -}}
+        {{- if not .external -}}
+          {{- if eq .rawURL "/" -}}
+            {{- $isActive = $currentPage.IsHome -}}
+          {{- else if .menuEntry -}}
+            {{- $isActive = or ($currentPage.IsMenuCurrent "main" .menuEntry) ($currentPage.HasMenuCurrent "main" .menuEntry) (eq $currentPage.RelPermalink .url) -}}
+          {{- else -}}
+            {{- $isActive = or (eq $currentPage.RelPermalink .url) (and (ne .url "/") (hasPrefix $currentPage.RelPermalink .url)) -}}
+          {{- end -}}
+        {{- end -}}
+        <a
+          href="{{ .url }}"
+          class="kanso-nav-item t-sm{{ if $isActive }} is-active{{ end }}"
+          {{- if .i18nKey }} data-i18n="{{ .i18nKey }}"{{ end }}
+          {{- if .external }} target="_blank" rel="noopener noreferrer"{{ end }}
+        >
+          {{ .name }}
+        </a>
+      {{- end }}
+    </nav>
+
+    <!-- Utility Actions: Search + RSS + Language Switcher + Light/Dark Theme Toggle -->
+    <div class="kanso-header-actions">
+      {{- if $cfg.showSearch }}
+      <button type="button" data-open-search data-shortcut-title="{{ $searchAria }}" data-i18n-shortcut-title="search_btn_aria" data-i18n-aria="search_btn_aria" title="{{ $searchAria }} (Ctrl + K)" class="kanso-icon-btn kanso-search-trigger t-sm" aria-label="{{ $searchAria }}">
+        <span class="kanso-search-trigger-left">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <span class="kanso-search-label t-sm" data-i18n="search_placeholder_short">{{ partial "kanso/t.html" (dict "key" "search_placeholder_short" "default" "Search...") }}</span>
+        </span>
+        <kbd class="kanso-kbd t-micro font-mono" data-shortcut-kbd>Ctrl + K</kbd>
+      </button>
+      {{- end }}
+
+      {{- if $cfg.showRSS }}
+      <a href="{{ $rssURL }}" class="kanso-icon-btn kanso-rss-btn" title="{{ $rssTitle }}" aria-label="{{ $rssAria }}" data-i18n-title="rss_title" data-i18n-aria="rss_aria" target="_blank" rel="noopener noreferrer">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 11a9 9 0 0 1 9 9"></path>
+          <path d="M4 4a16 16 0 0 1 16 16"></path>
+          <circle cx="5" cy="19" r="1" fill="currentColor"></circle>
+        </svg>
+      </a>
+      {{- end }}
+
+      {{- if and $cfg.i18nShowToggle (eq $cfg.i18nTogglePos "header") }}
+      <button type="button" class="kanso-icon-btn kanso-lang-btn t-micro font-mono" data-lang-toggle title="{{ $langTitle }}" aria-label="{{ $langAria }}">
+        <svg class="kanso-lang-icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M2 12h20"></path>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+        </svg>
+        <span data-lang-toggle-label>{{ $langShort }}</span>
+      </button>
+      {{- end }}
+
+      {{- if $cfg.showThemeToggle }}
+      <button type="button" id="kanso-theme-toggle" title="{{ $themeTitle }}" data-i18n-title="toggle_theme_title" data-i18n-aria="toggle_theme_aria" class="kanso-icon-btn" aria-label="{{ $themeAria }}">
+        <svg class="kanso-icon-sun" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="kanso-icon-moon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+      {{- end }}
+    </div>
+  </div>
+</header>

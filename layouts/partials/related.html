@@ -1,0 +1,65 @@
+{{- /* =========================================================================
+     Kanso Related Articles Internal Linking Module (Default 3 Posts)
+     ========================================================================= */ -}}
+{{- $cfg := partialCached "kanso/config.html" . site.Language.Lang -}}
+{{- $limit := $cfg.relatedCount -}}
+{{- if gt $limit 0 -}}
+{{- $mainSections := site.Params.mainSections | default (slice "posts") -}}
+{{- $dateFormat := site.Params.dateFormat | default "2006-01-02" -}}
+{{- $current := . -}}
+{{- $related := site.RegularPages.Related . | first $limit -}}
+
+{{- /* Fallback: fill up to $limit posts from same category if Related is sparse */ -}}
+{{- if lt (len $related) $limit -}}
+  {{- $cats := .GetTerms "categories" -}}
+  {{- if gt (len $cats) 0 -}}
+    {{- $catPages := (index $cats 0).Pages -}}
+    {{- range $catPages -}}
+      {{- if and (ne .RelPermalink $current.RelPermalink) (not (in $related .)) (lt (len $related) $limit) -}}
+        {{- $related = $related | append . -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* Second fallback: recent posts in mainSections */ -}}
+{{- if lt (len $related) $limit -}}
+  {{- range (where site.RegularPages "Section" "in" $mainSections) -}}
+    {{- if and (ne .RelPermalink $current.RelPermalink) (not (in $related .)) (lt (len $related) $limit) -}}
+      {{- $related = $related | append . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if gt (len $related) 0 -}}
+<section class="kanso-related" aria-label="{{ partial "kanso/t.html" (dict "key" "related_aria" "default" "Related posts") }}" data-i18n-aria="related_aria">
+  <div class="kanso-related-header">
+    <div class="kanso-widget-title-group">
+      <span class="kanso-widget-bar" aria-hidden="true"></span>
+      <h2 class="kanso-related-title t-h4" data-i18n="related_title">{{ partial "kanso/t.html" (dict "key" "related_title" "default" "Related Posts") }}</h2>
+    </div>
+    <span class="kanso-widget-eyebrow t-micro font-mono">RELATED POSTS</span>
+  </div>
+
+  <div class="kanso-related-grid">
+    {{- range $related }}
+      {{- $catTerms := .GetTerms "categories" -}}
+      <a href="{{ .RelPermalink }}" class="kanso-related-card">
+        <div class="kanso-related-meta t-micro tabular-nums-strict">
+          {{- if gt (len $catTerms) 0 -}}
+            <span class="kanso-related-cat">{{ (index $catTerms 0).LinkTitle }}</span>
+            <span aria-hidden="true">·</span>
+          {{- end -}}
+          <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format $dateFormat }}</time>
+          {{- if $cfg.showReadingTime -}}
+            <span aria-hidden="true">·</span>
+            <span data-i18n="reading_time_short" data-i18n-vars='{{ dict "Count" .ReadingTime | jsonify }}'>{{ partial "kanso/t.html" (dict "key" "reading_time_short" "args" (dict "Count" .ReadingTime) "default" (printf "%d min read" .ReadingTime)) }}</span>
+          {{- end -}}
+        </div>
+        <h3 class="kanso-related-card-title t-sm">{{ .Title }}</h3>
+      </a>
+    {{- end }}
+  </div>
+</section>
+{{- end -}}
+{{- end -}}
